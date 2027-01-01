@@ -2876,6 +2876,12 @@ body {
     #dff7ff 33.33%, #5adfff 39%, #1298c4 45%, #075985 49%, #7ee7f7 56%, #dff7ff 62%, #22c4ea 66.66%,
     #ffe3ad 66.66%, #ff9a2e 72%, #ff6400 78%, #9a3412 82%, #ffb347 90%, #ffe3ad 96%, #ff7a12 100%);
 }
+.kb-slide.gold {
+  background-image: linear-gradient(90deg,
+    #ffe7b8 0%, #ffb347 8%, #ff7a12 16%, #c2410c 22%, #ffd089 30%, #ffe7b8 33.33%,
+    #ffe7b8 33.33%, #ffb347 41%, #ff7a12 49%, #c2410c 55%, #ffd089 63%, #ff9a2e 66.66%,
+    #ffe7b8 66.66%, #ffb347 74%, #ff7a12 82%, #c2410c 88%, #ffd089 96%, #ff9a2e 100%);
+}
 .kb-slide.blue {
   background-image: linear-gradient(90deg,
     #e7fbff 0%, #5adfff 8%, #14b7e0 16%, #075985 22%, #9aecf8 30%, #e7fbff 33.33%,
@@ -2898,7 +2904,7 @@ body {
   height: 30px;
   border-radius: 3px;
   overflow: hidden;
-  background: #1288aa;
+  background: #ff9a2e;
   display: flex;
   align-items: center;
   justify-content: center;
