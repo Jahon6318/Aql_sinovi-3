@@ -37,7 +37,7 @@ import {
   CATEGORIES,
   CORE_RADAR_CATEGORIES,
   addInvitedFriend,
-  getInvitedFriends,
+  isGameUnlocked,
 } from './storage.js';
 import { fetchLeaderboard, upsertScore } from './supabase.js';
 import { GAMES_META, FOLDERS, getGameMeta, mountMiniGame, mountStressTest } from './games.js';
@@ -350,12 +350,11 @@ async function loadHomeRank(st) {
 }
 
 function renderGameCard(g, best) {
-  const invited = getInvitedFriends();
-  const isLocked = g.locked && invited < 1;
+  const isLocked = g.locked && !isGameUnlocked(g.id);
   return `
     <button type="button" class="game-card ${isLocked ? 'locked' : ''}" data-game-id="${g.id}" ${isLocked ? 'data-locked="1"' : ''}>
       ${g.isNew ? `<span class="new-ribbon">YANGI</span>` : ''}
-      ${isLocked ? `<div class="lock-overlay">🔒<span>1 do‘st kerak</span></div>` : ''}
+      ${isLocked ? `<div class="lock-overlay">🔒<span>1 ta do‘stni taklif qiling keyin o‘yin ochiladi</span></div>` : ''}
       <div class="game-card-top">
         <div class="game-icon" style="background:linear-gradient(135deg, ${g.color}, ${g.colorDark});">${g.icon}</div>
         <span class="cat-chip" style="background:${g.soft};color:${g.colorDark};">${g.short}</span>
@@ -406,7 +405,7 @@ function showInviteModal(g) {
           confirmText: 'Ha, kirdi — ochish',
           cancelText: 'Hali yo‘q',
           onConfirm: () => {
-            addInvitedFriend();
+            addInvitedFriend(g.id);
             showToast('O‘yin ochildi!');
             setTimeout(() => {
               if (currentFolder) renderGamesList();

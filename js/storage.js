@@ -101,6 +101,7 @@ function defaultState() {
     maxComboEver: 0,
     bestScores: defaultBestScores(),
     invitedFriends: 0,
+    unlockedGames: {},
     categoryPower: {
       calc: 0,
       memory: 0,
@@ -134,6 +135,10 @@ export function loadState() {
       ...parsed,
       bestScores: { ...base.bestScores, ...(parsed.bestScores || {}) },
       invitedFriends: parsed.invitedFriends || 0,
+      unlockedGames: {
+        ...(parsed.unlockedGames || {}),
+        ...((parsed.invitedFriends || 0) > 0 ? { flycatcher: true } : {}),
+      },
       categoryPower: { ...base.categoryPower, ...(parsed.categoryPower || {}) },
       settings: { ...base.settings, ...(parsed.settings || {}) },
       recentRuns: Array.isArray(parsed.recentRuns) ? parsed.recentRuns : [],
@@ -428,10 +433,16 @@ export function getLeagueStandings(playerName, playerXp) {
   return list.map((item, idx) => ({ ...item, rank: idx + 1 }));
 }
 
-export function addInvitedFriend() {
+export function addInvitedFriend(gameId) {
   state.invitedFriends = (state.invitedFriends || 0) + 1;
+  if (!state.unlockedGames) state.unlockedGames = {};
+  if (gameId) state.unlockedGames[gameId] = true;
   saveState();
   return state.invitedFriends;
+}
+
+export function isGameUnlocked(gameId) {
+  return !!(state.unlockedGames && state.unlockedGames[gameId]);
 }
 
 export function getInvitedFriends() {

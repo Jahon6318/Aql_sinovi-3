@@ -205,6 +205,7 @@ export const GAMES_META = [
     duration: 45,
     icon: ICONS.mimic,
     isNew: true,
+    locked: true,
   },
 ];
 
