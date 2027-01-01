@@ -168,7 +168,7 @@ export const GAMES_META = [
     title: 'Quyon Yo‘li',
     short: 'Xotira',
     category: 'Xotira',
-    desc: 'Quyon sakragan yo‘lni eslab qolib, nuqtalarni ulab takrorlang.',
+    desc: 'Quyon bog‘ bo‘ylab yuguradi. Yo‘lni eslab, nuqtalarni ulab takrorlang.',
     color: '#F59E0B',
     colorDark: '#B45309',
     soft: 'var(--cat-memory-soft)',
@@ -1622,101 +1622,189 @@ function runFlyCatcherGame(api) {
 }
 
 // ============================================================================
-// 12. QUYON YO‘LI (Rabbit Path)
-// ============================================================================
-
-// ============================================================================
-// 12. QUYON YO‘LI (Rabbit Path)
+// 12. QUYON YO‘LI — quyon bog‘ bo‘ylab yuguradi, keyin nuqtalar ulanadi
 // ============================================================================
 function runRabbitPathGame(api) {
-  const tiles = ['🌱', '🌸', '🌻', '🪨', '💧', '🌿'];
-  let round = 0;
+  const NEI = [
+    [1, 3],
+    [0, 2, 4],
+    [1, 5],
+    [0, 4],
+    [1, 3, 5],
+    [2, 4],
+  ];
+  const POS = [
+    [50, 54], [150, 54], [250, 54],
+    [50, 156], [150, 156], [250, 156],
+  ];
+  const PLOTS = [
+    `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#66bb6a"/><circle cx="22" cy="26" r="7" fill="#ef5350"/><circle cx="22" cy="26" r="2.4" fill="#fdd835"/><circle cx="54" cy="22" r="6" fill="#fff"/><circle cx="54" cy="22" r="2" fill="#fbc02d"/><circle cx="40" cy="52" r="7" fill="#ec407a"/><circle cx="40" cy="52" r="2.4" fill="#fff59d"/></svg>`,
+    `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#aed581"/><circle cx="28" cy="30" r="12" fill="#fdd835"/><circle cx="28" cy="30" r="5" fill="#6d4c41"/><circle cx="54" cy="48" r="11" fill="#ffeb3b"/><circle cx="54" cy="48" r="4.5" fill="#5d4037"/><rect x="26" y="42" width="3" height="22" fill="#558b2f"/><rect x="52" y="58" width="3" height="16" fill="#558b2f"/></svg>`,
+    `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#81c784"/><ellipse cx="40" cy="44" rx="26" ry="16" fill="#29b6f6"/><ellipse cx="40" cy="44" rx="16" ry="8" fill="#4fc3f7"/><rect x="12" y="18" width="4" height="16" fill="#8d6e63"/><rect x="28" y="14" width="4" height="18" fill="#8d6e63"/><rect x="48" y="16" width="4" height="16" fill="#8d6e63"/><rect x="10" y="22" width="44" height="3" fill="#a1887f"/></svg>`,
+    `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#8bc34a"/><ellipse cx="26" cy="46" rx="14" ry="10" fill="#9e9e9e"/><ellipse cx="50" cy="38" rx="16" ry="12" fill="#bdbdbd"/><ellipse cx="46" cy="56" rx="12" ry="8" fill="#757575"/><ellipse cx="30" cy="44" rx="5" ry="3" fill="#e0e0e0" opacity=".6"/></svg>`,
+    `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#7cb342"/><path d="M8 18 C28 18 24 40 40 40 C58 40 52 64 74 62" fill="none" stroke="#d7ccc8" stroke-width="14" stroke-linecap="round"/><path d="M8 18 C28 18 24 40 40 40 C58 40 52 64 74 62" fill="none" stroke="#efebe9" stroke-width="4" stroke-linecap="round"/></svg>`,
+    `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#689f38"/><circle cx="24" cy="28" r="8" fill="#f48fb1"/><circle cx="24" cy="28" r="3" fill="#fce4ec"/><circle cx="48" cy="24" r="7" fill="#ce93d8"/><circle cx="48" cy="24" r="2.5" fill="#fff"/><circle cx="36" cy="48" r="9" fill="#ff8a80"/><circle cx="36" cy="48" r="3" fill="#fff9c4"/><circle cx="58" cy="52" r="6" fill="#fff59d"/><circle cx="58" cy="52" r="2" fill="#f57f17"/></svg>`,
+  ];
+
+  const bunnySvg = `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="48" rx="14" ry="10" fill="#fff" stroke="#d6d3d1" stroke-width="1.4"/><circle cx="32" cy="30" r="12" fill="#fff" stroke="#d6d3d1" stroke-width="1.4"/><ellipse cx="24" cy="14" rx="4" ry="11" fill="#fff" stroke="#d6d3d1"/><ellipse cx="40" cy="14" rx="4" ry="11" fill="#fff" stroke="#d6d3d1"/><ellipse cx="24" cy="15" rx="1.8" ry="6" fill="#fecdd3"/><ellipse cx="40" cy="15" rx="1.8" ry="6" fill="#fecdd3"/><circle cx="28" cy="29" r="1.6" fill="#44403c"/><circle cx="36" cy="29" r="1.6" fill="#44403c"/><ellipse cx="32" cy="34" rx="2.1" ry="1.4" fill="#fb7185"/></svg>`;
+
+  let roundToken = 0;
+
+  const makePath = (len) => {
+    let cur = Math.floor(Math.random() * 6);
+    const path = [cur];
+    let prev = -1;
+    while (path.length < len) {
+      const opts = NEI[cur].filter((n) => n !== prev);
+      const next = opts[Math.floor(Math.random() * opts.length)];
+      prev = cur;
+      cur = next;
+      path.push(cur);
+    }
+    return path;
+  };
+
+  const pt = (i) => `${POS[i][0]},${POS[i][1]}`;
 
   const startRound = () => {
     if (api.isDestroyed()) return;
-    round++;
-    const pathLen = api.difficulty === 'easy' ? 3 : api.difficulty === 'hard' ? 5 : 4;
+    const token = ++roundToken;
+    const alive = () => token === roundToken && !api.isDestroyed();
 
-    // Generate path without immediate repeats
-    const path = [Math.floor(Math.random() * 6)];
-    while (path.length < pathLen) {
-      const next = Math.floor(Math.random() * 6);
-      if (next !== path[path.length - 1]) path.push(next);
-    }
+    const pathLen = api.difficulty === 'easy' ? 3 : api.difficulty === 'hard' ? 5 : 4;
+    const thinkSec = api.difficulty === 'easy' ? 12 : api.difficulty === 'hard' ? 7 : 9;
+    const path = makePath(pathLen);
 
     api.stageEl.innerHTML = `
-      <div class="question-label" id="rp-status">Quyon yo‘lini kuzating...</div>
-      <div class="rabbit-grid" id="rabbit-grid">
-        ${tiles.map((t, i) => `<div class="rabbit-tile" data-idx="${i}"><span class="tile-icon">${t}</span><span class="rabbit" style="display:none">🐰</span></div>`).join('')}
+      <div class="rp-wrap">
+        <div class="rp-status" id="rp-status">Quyon yuguryapti — yo‘lni eslang</div>
+        <div class="rp-timer"><div class="rp-timer-fill" id="rp-timer"></div></div>
+        <div class="rp-board" id="rp-board">
+          ${PLOTS.map((svg, i) => `
+            <div class="rp-plot" data-i="${i}" style="left:${(POS[i][0] / 300) * 100}%;top:${(POS[i][1] / 210) * 100}%">
+              ${svg}
+            </div>`).join('')}
+          <svg class="rp-lines" viewBox="0 0 300 210" preserveAspectRatio="none">
+            <polyline class="rp-trail" id="rp-trail" points=""></polyline>
+            <polyline class="rp-user" id="rp-user" points=""></polyline>
+          </svg>
+          ${POS.map((p, i) => `<span class="rp-dot" data-dot="${i}" style="left:${(p[0] / 300) * 100}%;top:${(p[1] / 210) * 100}%"></span>`).join('')}
+          <div class="rp-bunny no-move" id="rp-bunny"><div class="rp-bunny-body">${bunnySvg}</div></div>
+          <div class="rp-badge" id="rp-badge"></div>
+        </div>
+        <div class="rp-hint" id="rp-hint">1 / ${pathLen}</div>
       </div>
-      <div class="rp-hint" id="rp-hint">Quyon sakrayapti...</div>
     `;
 
-    const grid = api.stageEl.querySelector('#rabbit-grid');
+    const board = api.stageEl.querySelector('#rp-board');
+    const bunny = api.stageEl.querySelector('#rp-bunny');
+    const trail = api.stageEl.querySelector('#rp-trail');
+    const userLine = api.stageEl.querySelector('#rp-user');
     const status = api.stageEl.querySelector('#rp-status');
     const hint = api.stageEl.querySelector('#rp-hint');
-    const tileEls = [...grid.querySelectorAll('.rabbit-tile')];
+    const badge = api.stageEl.querySelector('#rp-badge');
+    const timerFill = api.stageEl.querySelector('#rp-timer');
+    const cells = [...api.stageEl.querySelectorAll('.rp-plot')];
+    const dots = [...api.stageEl.querySelectorAll('.rp-dot')];
 
-    // Rabbit runs the path
+    const place = (i) => {
+      bunny.style.left = (POS[i][0] / 300) * 100 + '%';
+      bunny.style.top = (POS[i][1] / 210) * 100 + '%';
+    };
+
+    let phase = 'watch';
+    place(path[0]);
+    trail.setAttribute('points', pt(path[0]));
+    api.later(() => { if (alive()) bunny.classList.remove('no-move'); }, 40);
+
     let delay = 700;
-    path.forEach((idx, i) => {
+    for (let s = 1; s < path.length; s++) {
+      const step = s;
       api.later(() => {
-        if (api.isDestroyed()) return;
-        // Hide all rabbits
-        tileEls.forEach(t => {
-          t.querySelector('.rabbit').style.display = 'none';
-          t.classList.remove('active');
-        });
-        // Show rabbit on current tile
-        const tile = tileEls[idx];
-        tile.querySelector('.rabbit').style.display = 'block';
-        tile.classList.add('active');
-        hint.textContent = `${i + 1}-qadam`;
+        if (!alive()) return;
+        const prev = path[step - 1];
+        const cur = path[step];
+        bunny.classList.toggle('face-l', POS[cur][0] < POS[prev][0]);
+        bunny.classList.remove('hop');
+        void bunny.offsetWidth;
+        bunny.classList.add('hop');
+        place(cur);
+        trail.setAttribute('points', path.slice(0, step + 1).map(pt).join(' '));
+        hint.textContent = `${step + 1} / ${pathLen}`;
       }, delay);
-      delay += 650;
+      delay += 700;
+    }
+
+    let step = 0;
+    const userPts = [];
+
+    const stopPlay = () => {
+      phase = 'done';
+      cells.forEach((c) => c.classList.remove('play'));
+      board.classList.remove('play');
+    };
+
+    const fail = () => {
+      if (phase !== 'play') return;
+      stopPlay();
+      trail.classList.remove('fade');
+      trail.classList.add('show-answer');
+      trail.setAttribute('points', path.map(pt).join(' '));
+      badge.className = 'rp-badge show bad';
+      badge.innerHTML = '<div class="mark"><b>✕</b><span>Xato</span></div>';
+      status.textContent = 'Xato';
+      hint.textContent = 'Sariq chiziq — to‘g‘ri yo‘l';
+      api.addWrong(20, board);
+      api.later(() => { if (alive()) startRound(); }, 1200);
+    };
+
+    const win = () => {
+      if (phase !== 'play') return;
+      stopPlay();
+      badge.className = 'rp-badge show good';
+      badge.innerHTML = '<div class="mark"><b>✓</b><span>Ajoyib</span></div>';
+      status.textContent = 'Ajoyib!';
+      hint.textContent = 'Yo‘l to‘g‘ri';
+      api.addCorrect(110 + pathLen * 18, board);
+      api.later(() => { if (alive()) startRound(); }, 900);
+    };
+
+    cells.forEach((cell) => {
+      cell.addEventListener('click', () => {
+        if (!alive() || phase !== 'play') return;
+        const idx = Number(cell.dataset.i);
+        if (idx !== path[step]) {
+          cell.classList.add('bad');
+          dots[idx].classList.add('bad');
+          fail();
+          return;
+        }
+        cell.classList.add('hit');
+        dots[idx].classList.add('hit');
+        userPts.push(pt(idx));
+        userLine.setAttribute('points', userPts.join(' '));
+        step += 1;
+        hint.textContent = `${step} / ${pathLen}`;
+        if (step === path.length) win();
+      });
     });
 
-    // After path shown, player turn
     api.later(() => {
-      if (api.isDestroyed()) return;
-      tileEls.forEach(t => {
-        t.querySelector('.rabbit').style.display = 'none';
-        t.classList.remove('active');
-      });
-      status.textContent = 'Endi yo‘lni takrorlang!';
-      hint.textContent = 'Kataklarni ketma-ket bosing';
-
-      let step = 0;
-      const playerPath = [];
-
-      tileEls.forEach((tile) => {
-        tile.style.cursor = 'pointer';
-        tile.onclick = () => {
-          if (api.isDestroyed()) return;
-          const idx = Number(tile.dataset.idx);
-          playerPath.push(idx);
-
-          if (idx === path[step]) {
-            tile.classList.add('correct');
-            tile.querySelector('.rabbit').style.display = 'block';
-            step++;
-            hint.textContent = `${step}/${pathLen} to‘g‘ri`;
-            if (step === path.length) {
-              status.textContent = 'Ajoyib! ✓';
-              hint.textContent = 'To‘g‘ri yo‘l!';
-              api.addCorrect(120 + pathLen * 20, tile);
-              api.later(startRound, 900);
-            }
-          } else {
-            tile.classList.add('wrong');
-            status.textContent = 'Xato!';
-            hint.textContent = 'Yo‘l noto‘g‘ri';
-            api.addWrong(25, tile);
-            api.later(startRound, 1100);
-          }
-        };
-      });
-    }, delay + 400);
+      if (!alive()) return;
+      trail.classList.add('fade');
+      bunny.classList.add('gone');
+      status.textContent = 'Endi shu yo‘lni toping';
+      hint.textContent = 'Boshlangan joydan nuqtalarni ulang';
+      cells.forEach((c) => c.classList.add('play'));
+      board.classList.add('play');
+      phase = 'play';
+      timerFill.style.transition = 'none';
+      timerFill.style.width = '100%';
+      void timerFill.offsetWidth;
+      timerFill.style.transition = `width ${thinkSec}s linear`;
+      timerFill.style.width = '0%';
+      api.later(() => { if (alive()) fail(); }, thinkSec * 1000);
+    }, delay + 450);
   };
 
   startRound();

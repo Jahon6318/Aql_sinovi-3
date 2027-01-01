@@ -2568,50 +2568,128 @@ body {
 }
 .lock-overlay span { font-size: 11px; font-weight: 600; }
 
-/* Rabbit Path */
-.rabbit-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  max-width: 280px;
-  margin: 12px auto;
+/* Rabbit Path — garden run */
+.rp-wrap { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.rp-status {
+  text-align: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: #78350f;
 }
-.rabbit-tile {
-  aspect-ratio: 1;
-  background: #fef3c7;
-  border: 2px solid #f59e0b;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32px;
-  transition: transform 0.15s, background 0.15s;
-}
-.rabbit-tile.highlight {
+.rp-timer {
+  height: 8px;
+  border-radius: 99px;
   background: #fde68a;
-  transform: scale(1.08);
-  border-color: #d97706;
+  overflow: hidden;
 }
-.rabbit-tile.correct { background: #bbf7d0; border-color: #16a34a; }
-.rabbit-tile.wrong { background: #fecaca; border-color: #dc2626; }
-
-.rabbit-tile .rabbit {
-  position: absolute;
-  font-size: 28px;
-  pointer-events: none;
+.rp-timer-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #f59e0b, #ea580c);
+  border-radius: inherit;
 }
-.rabbit-tile {
+.rp-board {
   position: relative;
+  width: 100%;
+  max-width: 340px;
+  margin: 4px auto 0;
+  aspect-ratio: 300 / 210;
+  border-radius: 18px;
+  border: 4px solid #6d4c41;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(255,255,255,.18), transparent 28%),
+    linear-gradient(#9ccc65, #689f38);
+  box-shadow: inset 0 0 0 3px rgba(255,255,255,.25), 0 6px 0 #5d4037;
+  overflow: hidden;
+  touch-action: manipulation;
 }
-.rabbit-tile.active {
-  background: #fde68a;
-  transform: scale(1.06);
-  box-shadow: 0 0 0 3px #f59e0b;
+.rp-lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+.rp-trail {
+  fill: none;
+  stroke: #fbbf24;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity .4s ease;
 }
+.rp-trail.fade { opacity: 0; }
+.rp-trail.show-answer { stroke: #fef08a; opacity: 1; stroke-width: 9; }
+.rp-user {
+  fill: none;
+  stroke: #fff7ed;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rp-plot {
+  position: absolute;
+  width: 27%;
+  height: 38%;
+  transform: translate(-50%, -50%);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 3px 0 rgba(62,39,35,.25);
+  pointer-events: none;
+  z-index: 2;
+}
+.rp-plot svg { width: 100%; height: 100%; display: block; }
+.rp-plot.play { pointer-events: auto; cursor: pointer; }
+.rp-dot {
+  position: absolute;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 3px solid #78350f;
+  background: #fff;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: 0 2px 0 #5d4037;
+}
+.rp-board.play .rp-dot { opacity: 1; }
+.rp-dot.hit { background: #f59e0b; transform: translate(-50%, -50%) scale(1.12); }
+.rp-dot.bad { background: #ef4444; border-color: #7f1d1d; }
+.rp-bunny {
+  position: absolute;
+  width: 52px; height: 52px;
+  z-index: 6;
+  pointer-events: none;
+  transform: translate(-50%, -78%);
+  transition: left .45s linear, top .45s linear, opacity .3s;
+}
+.rp-bunny.no-move { transition: none; }
+.rp-bunny.hop { animation: rpHop .45s ease; }
+.rp-bunny.gone { opacity: 0; }
+.rp-bunny.face-l .rp-bunny-body { transform: scaleX(-1); }
+.rp-bunny-body { width: 100%; height: 100%; }
+@keyframes rpHop {
+  0% { transform: translate(-50%, -78%); }
+  40% { transform: translate(-50%, -120%); }
+  100% { transform: translate(-50%, -78%); }
+}
+.rp-badge {
+  position: absolute; inset: 0;
+  display: none;
+  align-items: center; justify-content: center;
+  background: rgba(28, 25, 23, .28);
+  z-index: 8;
+}
+.rp-badge.show { display: flex; }
+.rp-badge .mark {
+  width: 96px; height: 96px;
+  border-radius: 50%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(0,0,0,.28);
+}
+.rp-badge .mark b { font-size: 40px; line-height: 1; }
+.rp-badge .mark span { font-size: 13px; font-weight: 800; margin-top: 2px; }
+.rp-badge.good .mark { background: #16a34a; }
+.rp-badge.bad .mark { background: #dc2626; }
 .rp-hint {
   text-align: center;
-  color: #b45309;
-  font-size: 14px;
-  margin-top: 8px;
-  font-weight: 600;
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 700;
 }
