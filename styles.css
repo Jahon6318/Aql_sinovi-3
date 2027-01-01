@@ -2700,3 +2700,100 @@ body {
   font-size: 13px;
   font-weight: 700;
 }
+
+/* Soya mevalari */
+.mim-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  margin: -18px -16px;
+  padding: 12px 12px 14px;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 80% 10%, rgba(255,255,255,.28), transparent 28%),
+    linear-gradient(180deg, #fb923c 0%, #f97316 55%, #ea580c 100%);
+}
+.mim-status {
+  text-align: center;
+  font-weight: 800;
+  font-size: 14px;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(120, 40, 0, .25);
+}
+.mim-crate {
+  position: relative;
+  height: 168px;
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(90deg, rgba(120,72,24,.18) 0 2px, transparent 2px 13px),
+    repeating-linear-gradient(0deg, rgba(90,48,16,.14) 0 2px, transparent 2px 11px),
+    linear-gradient(#f0d7a2, #e4c07a);
+  border: 11px solid #8d5528;
+  box-shadow: inset 0 0 0 3px #d7a15a, inset 0 16px 0 #6b3a16, 0 6px 0 rgba(120, 50, 10, .25);
+  overflow: hidden;
+}
+.mim-slot {
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+.mim-slot svg, .mim-opt svg { width: 100%; height: 100%; display: block; }
+.mim-shadow svg .detail { display: none; }
+.mim-shadow svg .body { fill: #5a3014; }
+.mim-real { position: absolute; inset: 0; animation: popIn .18s ease; }
+.mim-badge {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+}
+.mim-badge.show { display: flex; }
+.mim-mark {
+  min-width: 92px;
+  padding: 8px 12px 10px;
+  border-radius: 14px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 8px 18px rgba(0,0,0,.28);
+}
+.mim-mark b { font-size: 36px; line-height: 1; }
+.mim-mark span { font-size: 13px; font-weight: 800; }
+.mim-mark.good { background: #16a34a; }
+.mim-mark.bad { background: #dc2626; }
+.mim-left {
+  text-align: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+.mim-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.mim-opt {
+  aspect-ratio: 1;
+  border: none;
+  background: transparent;
+  border-radius: 18px;
+  padding: 2px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mim-opt.hit {
+  box-shadow: 0 0 0 3px #facc15;
+  background: rgba(255,255,255,.18);
+}
+.mim-opt.miss { box-shadow: 0 0 0 3px #86efac; }
+.mim-opt.bad { box-shadow: 0 0 0 3px #fecaca; }
+.mim-opt.dim {
+  filter: brightness(0.25) saturate(0);
+  opacity: .85;
+}

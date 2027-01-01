@@ -176,6 +176,21 @@ export const GAMES_META = [
     icon: ICONS.memory,
     isNew: true,
   },
+  {
+    id: 'mimic',
+    folderId: 'mantiq',
+    catId: 'logic',
+    title: 'Soya Mevalari',
+    short: 'Mantiq',
+    category: 'Mantiq',
+    desc: 'Qutidagi qora soya qaysi mevaga o‘xshaydi? Mos mevalarni tanlang.',
+    color: '#F97316',
+    colorDark: '#C2410C',
+    soft: 'var(--cat-logic-soft)',
+    duration: 45,
+    icon: ICONS.mimic,
+    isNew: true,
+  },
 ];
 
 export function getGameMeta(id) {
@@ -362,6 +377,7 @@ export function mountMiniGame({ container, gameId, difficulty = 'medium', durati
     flanker: runFlankerGame,
     flycatcher: runFlyCatcherGame,
     rabbitpath: runRabbitPathGame,
+    mimic: runMimicGame,
   };
   (runners[gameId] || runCalcGame)(api);
 
@@ -1886,6 +1902,134 @@ function runRabbitPathGame(api) {
       timerFill.style.width = '0%';
       api.later(() => { if (alive()) fail(); }, thinkSec * 1000);
     }, delay + 420);
+  };
+
+  startRound();
+}
+
+// ============================================================================
+// 13. SOYA MEVALARI — qutidagi soyaga mos mevani tanlang
+// ============================================================================
+const MIMIC_FRUITS = [
+  {
+    id: 'kivi',
+    svg: `<svg viewBox="0 0 100 100"><ellipse class="body" cx="50" cy="52" rx="40" ry="30" fill="#c4a574"/><ellipse class="detail" cx="50" cy="52" rx="31" ry="22" fill="#8bc34a"/><ellipse class="detail" cx="50" cy="52" rx="14" ry="9" fill="#f1f8e9"/><g class="detail" fill="#3e2723"><ellipse cx="38" cy="46" rx="1.6" ry="2.6" transform="rotate(-30 38 46)"/><ellipse cx="48" cy="42" rx="1.6" ry="2.6" transform="rotate(20 48 42)"/><ellipse cx="60" cy="46" rx="1.6" ry="2.6" transform="rotate(-10 60 46)"/><ellipse cx="36" cy="56" rx="1.6" ry="2.6" transform="rotate(15 36 56)"/><ellipse cx="50" cy="58" rx="1.6" ry="2.6"/><ellipse cx="62" cy="56" rx="1.6" ry="2.6" transform="rotate(25 62 56)"/></g></svg>`,
+  },
+  {
+    id: 'banan',
+    svg: `<svg viewBox="0 0 100 100"><path class="body" fill="#ffe082" d="M18 72c2-22 16-40 32-46-6 10-8 24-4 38-10 2-20 4-28 8z"/><path class="body" fill="#ffd54f" d="M30 76c4-24 22-46 42-50-8 12-12 28-8 44-12 2-24 4-34 6z"/><path class="body" fill="#ffca28" d="M46 74c8-20 28-36 46-32-10 10-18 24-16 40-12-2-22-4-30-8z"/><path class="detail" fill="#6d4c41" d="M20 74c8 8 22 10 30 4-12 2-24 0-30-4z"/></svg>`,
+  },
+  {
+    id: 'uzum',
+    svg: `<svg viewBox="0 0 100 100"><g class="body" fill="#7b1fa2"><circle cx="50" cy="30" r="11"/><circle cx="36" cy="42" r="12"/><circle cx="64" cy="42" r="12"/><circle cx="28" cy="58" r="12"/><circle cx="50" cy="56" r="13"/><circle cx="72" cy="58" r="12"/><circle cx="40" cy="72" r="12"/><circle cx="62" cy="72" r="12"/></g><path class="detail" fill="#6d4c41" d="M48 8h4v16h-4z"/><path class="detail" fill="#43a047" d="M50 18c10-16 28-8 22 4-8-4-16 0-22-4z"/></svg>`,
+  },
+  {
+    id: 'apelsin',
+    svg: `<svg viewBox="0 0 100 100"><circle class="body" cx="50" cy="56" r="32" fill="#fb8c00"/><ellipse class="detail" cx="38" cy="46" rx="10" ry="8" fill="#ffe0b2" opacity=".75"/><path class="detail" fill="#2e7d32" d="M50 22c2 4 6 6 6 6s-6 1-8 4c0-4-4-6-4-8 2 0 4-1 6-2z"/></svg>`,
+  },
+  {
+    id: 'olma',
+    svg: `<svg viewBox="0 0 100 100"><path class="body" fill="#e53935" d="M50 30c-16 1-28 14-28 30 0 16 12 28 28 28s28-12 28-28c0-16-12-29-28-30z"/><path class="body" fill="#43a047" d="M48 30c2-10 14-18 26-12-8 2-14 8-16 16-3-1-7-3-10-4z"/><path class="detail" fill="#5d4037" d="M47 18c1-8 4-14 7-16-1 6-3 11-4 16h-3z"/><ellipse class="detail" cx="38" cy="50" rx="7" ry="10" fill="#ffcdd2" opacity=".55"/></svg>`,
+  },
+  {
+    id: 'anor',
+    svg: `<svg viewBox="0 0 100 100"><circle class="body" cx="50" cy="60" r="28" fill="#c62828"/><path class="body" fill="#880e4f" d="M28 44l8 12h8L50 36l6 20h8l8-12 8 10H22l6-10z"/><ellipse class="detail" cx="40" cy="58" rx="6" ry="8" fill="#ffcdd2" opacity=".4"/></svg>`,
+  },
+  {
+    id: 'tarvuz',
+    svg: `<svg viewBox="0 0 100 100"><path class="body" fill="#2e7d32" d="M14 66a40 36 0 0 1 72 0z"/><path class="detail" fill="#c8e6c9" d="M20 66a33 29 0 0 1 60 0z"/><path class="detail" fill="#e53935" d="M26 66a26 23 0 0 1 48 0z"/><g class="detail" fill="#212121"><ellipse cx="40" cy="58" rx="1.8" ry="2.8"/><ellipse cx="52" cy="52" rx="1.8" ry="2.8"/><ellipse cx="62" cy="58" rx="1.8" ry="2.8"/></g></svg>`,
+  },
+  {
+    id: 'limon',
+    svg: `<svg viewBox="0 0 100 100"><path class="body" fill="#fbc02d" d="M50 12c3 8 6 10 6 10 16 8 24 24 24 38 0 18-14 28-30 28S20 78 20 60C20 44 32 28 44 20c0 0 3-2 6-8z"/><ellipse class="detail" cx="42" cy="52" rx="7" ry="12" fill="#fff59d" opacity=".75"/></svg>`,
+  },
+];
+
+function runMimicGame(api) {
+  const need = api.difficulty === 'easy' ? 1 : api.difficulty === 'hard' ? 3 : 2;
+
+  const slotsFor = (n) => {
+    const base = n === 1 ? [[50, 58]] : n === 2 ? [[32, 62], [68, 50]] : [[22, 64], [50, 46], [78, 62]];
+    return base.map(([x, y]) => ({
+      x: Math.min(80, Math.max(20, x + rand(-3, 3))),
+      y: Math.min(72, Math.max(42, y + rand(-3, 3))),
+    }));
+  };
+
+  const startRound = () => {
+    if (api.isDestroyed()) return;
+    const targets = shuffle(MIMIC_FRUITS).slice(0, need);
+    const targetIds = new Set(targets.map((f) => f.id));
+    const options = shuffle(MIMIC_FRUITS);
+    const slots = slotsFor(need);
+    let found = 0;
+    let locked = false;
+
+    const slotHtml = targets.map((f, i) => `
+      <div class="mim-slot" data-slot="${i}" style="left:${slots[i].x}%;top:${slots[i].y}%">
+        <div class="mim-shadow">${f.svg}</div>
+        <div class="mim-real"></div>
+      </div>`).join('');
+
+    const optHtml = options.map((f) => `
+      <button type="button" class="mim-opt" data-id="${f.id}" aria-label="meva">${f.svg}</button>`).join('');
+
+    api.stageEl.innerHTML = `
+      <div class="mim-wrap">
+        <div class="mim-status" id="mim-status">Soyaga mos mevani tanlang</div>
+        <div class="mim-crate" id="mim-crate">
+          ${slotHtml}
+          <div class="mim-badge" id="mim-badge"></div>
+        </div>
+        <div class="mim-left" id="mim-left">0 / ${need}</div>
+        <div class="mim-grid">${optHtml}</div>
+      </div>`;
+
+    const status = api.stageEl.querySelector('#mim-status');
+    const leftEl = api.stageEl.querySelector('#mim-left');
+    const badge = api.stageEl.querySelector('#mim-badge');
+    const buttons = [...api.stageEl.querySelectorAll('.mim-opt')];
+    const slotEls = [...api.stageEl.querySelectorAll('.mim-slot')];
+
+    const finishRound = (ok) => {
+      locked = true;
+      buttons.forEach((b) => { b.disabled = true; });
+      if (ok) {
+        badge.innerHTML = '<div class="mim-mark good"><b>✓</b><span>Ajoyib</span></div>';
+        status.textContent = 'To‘g‘ri!';
+      } else {
+        badge.innerHTML = '<div class="mim-mark bad"><b>✕</b><span>Xato</span></div>';
+        status.textContent = 'Mos kelmadi';
+        buttons.forEach((b) => {
+          if (!targetIds.has(b.dataset.id)) b.classList.add('dim');
+          else if (!b.classList.contains('hit')) b.classList.add('miss');
+        });
+      }
+      badge.classList.add('show');
+      api.later(() => startRound(), ok ? 780 : 1100);
+    };
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (locked || api.isDestroyed() || btn.classList.contains('hit')) return;
+        const id = btn.dataset.id;
+        if (!targetIds.has(id)) {
+          btn.classList.add('bad');
+          api.addWrong(18, btn);
+          finishRound(false);
+          return;
+        }
+        btn.classList.add('hit');
+        const idx = targets.findIndex((f) => f.id === id);
+        const slot = slotEls[idx];
+        slot.querySelector('.mim-shadow').style.visibility = 'hidden';
+        slot.querySelector('.mim-real').innerHTML = targets[idx].svg;
+        found += 1;
+        leftEl.textContent = `${found} / ${need}`;
+        api.addCorrect(70, btn);
+        if (found === need) finishRound(true);
+      });
+    });
   };
 
   startRound();
