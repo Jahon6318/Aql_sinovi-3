@@ -2643,8 +2643,10 @@ body {
   transform: translate(-50%, -50%);
   z-index: 5;
   pointer-events: none;
+  opacity: 0;
 }
-.rp-board.play .rp-dot { pointer-events: auto; cursor: pointer; width: 30px; height: 30px; }
+.rp-board.play { touch-action: none; }
+.rp-board.play .rp-dot { opacity: 1; width: 26px; height: 26px; }
 .rp-dot.hit,
 .rp-dot.hot {
   background: radial-gradient(circle at 50% 45%, #fff 0 5px, #ffcc80 6px, #fb8c00 12px);

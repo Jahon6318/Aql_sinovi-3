@@ -1747,8 +1747,6 @@ function runRabbitPathGame(api) {
 
     let phase = 'watch';
     place(path[0]);
-    dotEls[path[0]].classList.add('hit');
-    trail.setAttribute('points', pt(path[0]));
     api.later(() => { if (alive()) bunny.classList.remove('no-move'); }, 40);
 
     let delay = 680;
@@ -1765,20 +1763,30 @@ function runRabbitPathGame(api) {
         void bunny.offsetWidth;
         bunny.classList.add('hop');
         place(cur);
-        dotEls[prev].classList.remove('hot');
-        dotEls[prev].classList.add('hit');
-        dotEls[cur].classList.add('hot');
-        trail.setAttribute('points', path.slice(0, step + 1).map(pt).join(' '));
         hint.textContent = `${step + 1} / ${pathLen}`;
       }, delay);
       delay += 640;
     }
 
     let step = 0;
-    const userPts = [];
+    let drawing = false;
+    const drawPts = [];
+
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const toVb = (clientX, clientY) => {
+      const r = board.getBoundingClientRect();
+      return [
+        ((clientX - r.left) / r.width) * VW,
+        ((clientY - r.top) / r.height) * VH,
+      ];
+    };
+    const renderUser = () => {
+      userLine.setAttribute('points', drawPts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' '));
+    };
 
     const stopPlay = () => {
       phase = 'done';
+      drawing = false;
       board.classList.remove('play');
     };
 
@@ -1807,31 +1815,68 @@ function runRabbitPathGame(api) {
       api.later(() => { if (alive()) startRound(); }, 900);
     };
 
-    dotEls.forEach((dot) => {
-      dot.addEventListener('click', () => {
-        if (!alive() || phase !== 'play') return;
-        const idx = Number(dot.dataset.i);
-        if (idx !== path[step]) {
-          dot.classList.add('bad');
+    const onDown = (e) => {
+      if (!alive() || phase !== 'play' || drawing) return;
+      const p = toVb(e.clientX, e.clientY);
+      if (dist(p, nodePos(path[0])) > 40) return;
+      drawing = true;
+      board.setPointerCapture(e.pointerId);
+      step = 1;
+      dotEls[path[0]].classList.add('hit');
+      drawPts.push(nodePos(path[0]), p);
+      renderUser();
+      hint.textContent = `1 / ${pathLen}`;
+      e.preventDefault();
+    };
+
+    const onMove = (e) => {
+      if (!drawing || phase !== 'play' || !alive()) return;
+      const p = toVb(e.clientX, e.clientY);
+      drawPts.push(p);
+      const next = nodePos(path[step]);
+      if (dist(p, next) < 30) {
+        dotEls[path[step]].classList.add('hit');
+        drawPts.push(next);
+        step += 1;
+        hint.textContent = `${step} / ${pathLen}`;
+        renderUser();
+        if (step === path.length) {
+          drawing = false;
+          win();
+        }
+        return;
+      }
+      const passed = new Set(path.slice(0, step));
+      for (let i = 0; i < 12; i++) {
+        if (passed.has(i) || i === path[step]) continue;
+        if (dist(p, nodePos(i)) < 24) {
+          dotEls[i].classList.add('bad');
+          drawing = false;
+          renderUser();
           fail();
           return;
         }
-        dot.classList.add('hit');
-        userPts.push(pt(idx));
-        userLine.setAttribute('points', userPts.join(' '));
-        step += 1;
-        hint.textContent = `${step} / ${pathLen}`;
-        if (step === path.length) win();
-      });
-    });
+      }
+      renderUser();
+    };
+
+    const onUp = () => {
+      if (!drawing || phase !== 'play') return;
+      drawing = false;
+      if (step < path.length) fail();
+    };
+
+    board.addEventListener('pointerdown', onDown);
+    board.addEventListener('pointermove', onMove);
+    board.addEventListener('pointerup', onUp);
+    board.addEventListener('pointercancel', onUp);
 
     api.later(() => {
       if (!alive()) return;
-      trail.classList.add('fade');
       bunny.classList.add('gone');
       clearDots();
-      status.textContent = 'Yo‘lni nuqtalardan ulang';
-      hint.textContent = 'Quyon boshlangan nuqtadan';
+      status.textContent = 'Endi yo‘lni chizing';
+      hint.textContent = 'Boshlangan nuqtadan barmoqni suring';
       board.classList.add('play');
       phase = 'play';
       timerFill.style.transition = 'none';
