@@ -191,6 +191,21 @@ export const GAMES_META = [
     icon: ICONS.mimic,
     isNew: true,
   },
+  {
+    id: 'cubes',
+    folderId: 'mantiq',
+    catId: 'logic',
+    title: 'Kub Raqam',
+    short: 'Mantiq',
+    category: 'Mantiq',
+    desc: 'To‘q sariq kublar qaysi raqamni yasayapti? Yopiq katakka qaramay toping.',
+    color: '#16A34A',
+    colorDark: '#166534',
+    soft: 'var(--cat-logic-soft)',
+    duration: 45,
+    icon: ICONS.cubes,
+    isNew: true,
+  },
 ];
 
 export function getGameMeta(id) {
@@ -378,6 +393,7 @@ export function mountMiniGame({ container, gameId, difficulty = 'medium', durati
     flycatcher: runFlyCatcherGame,
     rabbitpath: runRabbitPathGame,
     mimic: runMimicGame,
+    cubes: runCubeDigitGame,
   };
   (runners[gameId] || runCalcGame)(api);
 
@@ -2070,6 +2086,124 @@ function runMimicGame(api) {
         leftEl.textContent = `${found} / ${need}`;
         api.addCorrect(70, btn);
         if (found === need) finishRound(true);
+      });
+    });
+  };
+
+  startRound();
+}
+
+// ============================================================================
+// KUB RAQAM — to‘q sariq kublar qaysi raqam
+// ============================================================================
+const CUBE_DIGITS = {
+  0: [1,1,1, 1,0,1, 1,0,1, 1,0,1, 1,0,1, 1,1,1],
+  1: [0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0, 0,1,0],
+  2: [1,1,1, 0,0,1, 1,1,1, 1,0,0, 1,0,0, 1,1,1],
+  3: [1,1,1, 0,0,1, 1,1,1, 0,0,1, 0,0,1, 1,1,1],
+  4: [1,0,1, 1,0,1, 1,1,1, 0,0,1, 0,0,1, 0,0,1],
+  5: [1,1,1, 1,0,0, 1,1,1, 0,0,1, 0,0,1, 1,1,1],
+  6: [1,1,1, 1,0,0, 1,1,1, 1,0,1, 1,0,1, 1,1,1],
+  7: [1,1,1, 0,0,1, 0,0,1, 0,0,1, 0,0,1, 0,0,1],
+  8: [1,1,1, 1,0,1, 1,1,1, 1,0,1, 1,0,1, 1,1,1],
+  9: [1,1,1, 1,0,1, 1,1,1, 0,0,1, 0,0,1, 0,0,1],
+};
+
+function cubeMask(pattern, want) {
+  const mask = Array(18).fill(true);
+  const fits = (m) => {
+    let n = 0;
+    for (let d = 0; d <= 9; d++) {
+      const bits = CUBE_DIGITS[d];
+      let ok = true;
+      for (let i = 0; i < 18; i++) {
+        if (!m[i]) continue;
+        if (bits[i] !== pattern[i]) { ok = false; break; }
+      }
+      if (ok) n++;
+      if (n > 1) return false;
+    }
+    return n === 1;
+  };
+  const order = shuffle([...Array(18).keys()]);
+  let hidden = 0;
+  for (const i of order) {
+    if (hidden >= want) break;
+    mask[i] = false;
+    if (!fits(mask)) mask[i] = true;
+    else hidden++;
+  }
+  return mask;
+}
+
+function runCubeDigitGame(api) {
+  const hideN = api.difficulty === 'easy' ? 1 : api.difficulty === 'hard' ? 3 : 2;
+  const pool = api.difficulty === 'easy' ? [0, 1, 2, 4, 7] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+  const startRound = () => {
+    if (api.isDestroyed()) return;
+    const digit = pick(pool);
+    const pattern = CUBE_DIGITS[digit];
+    const mask = cubeMask(pattern, hideN);
+    let locked = false;
+
+    const cells = pattern.map((v, i) => (
+      mask[i]
+        ? `<div class="kb-cell ${v ? 'on' : 'off'}"></div>`
+        : `<div class="kb-cell hide"><span>?</span></div>`
+    )).join('');
+    const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
+      .map((n) => `<button type="button" class="kb-key" data-n="${n}">${n}</button>`)
+      .join('');
+
+    api.stageEl.innerHTML = `
+      <div class="kb-wrap">
+        <div class="kb-q">To‘q sariq kublar qaysi raqam?</div>
+        <div class="kb-board" id="kb-board">
+          ${cells}
+          <div class="kb-badge" id="kb-badge"></div>
+        </div>
+        <div class="kb-answer" id="kb-answer"></div>
+        <div class="kb-pad">${keys}</div>
+      </div>`;
+
+    const board = api.stageEl.querySelector('#kb-board');
+    const badge = api.stageEl.querySelector('#kb-badge');
+    const answerEl = api.stageEl.querySelector('#kb-answer');
+    const keyEls = [...api.stageEl.querySelectorAll('.kb-key')];
+
+    const reveal = () => {
+      [...board.querySelectorAll('.kb-cell')].forEach((el, i) => {
+        el.className = `kb-cell ${pattern[i] ? 'on' : 'off'}`;
+        el.innerHTML = '';
+      });
+    };
+
+    const finish = (ok) => {
+      locked = true;
+      keyEls.forEach((b) => { b.disabled = true; });
+      reveal();
+      answerEl.textContent = String(digit);
+      answerEl.classList.add(ok ? 'ok' : 'bad');
+      badge.innerHTML = ok
+        ? '<div class="kb-mark good"><b>✓</b><span>Ajoyib</span></div>'
+        : '<div class="kb-mark bad"><b>✕</b></div>';
+      badge.classList.add('show');
+      api.later(startRound, ok ? 720 : 980);
+    };
+
+    keyEls.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (locked || api.isDestroyed()) return;
+        const n = Number(btn.dataset.n);
+        if (n === digit) {
+          api.addCorrect(80, btn);
+          finish(true);
+        } else {
+          btn.classList.add('bad');
+          api.addWrong(16, btn);
+          finish(false);
+        }
       });
     });
   };
