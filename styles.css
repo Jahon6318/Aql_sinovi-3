@@ -2594,3 +2594,24 @@ body {
 }
 .rabbit-tile.correct { background: #bbf7d0; border-color: #16a34a; }
 .rabbit-tile.wrong { background: #fecaca; border-color: #dc2626; }
+
+.rabbit-tile .rabbit {
+  position: absolute;
+  font-size: 28px;
+  pointer-events: none;
+}
+.rabbit-tile {
+  position: relative;
+}
+.rabbit-tile.active {
+  background: #fde68a;
+  transform: scale(1.06);
+  box-shadow: 0 0 0 3px #f59e0b;
+}
+.rp-hint {
+  text-align: center;
+  color: #b45309;
+  font-size: 14px;
+  margin-top: 8px;
+  font-weight: 600;
+}

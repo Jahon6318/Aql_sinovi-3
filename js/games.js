@@ -1624,6 +1624,10 @@ function runFlyCatcherGame(api) {
 // ============================================================================
 // 12. QUYON YO‘LI (Rabbit Path)
 // ============================================================================
+
+// ============================================================================
+// 12. QUYON YO‘LI (Rabbit Path)
+// ============================================================================
 function runRabbitPathGame(api) {
   const tiles = ['🌱', '🌸', '🌻', '🪨', '💧', '🌿'];
   let round = 0;
@@ -1632,66 +1636,87 @@ function runRabbitPathGame(api) {
     if (api.isDestroyed()) return;
     round++;
     const pathLen = api.difficulty === 'easy' ? 3 : api.difficulty === 'hard' ? 5 : 4;
-    const path = [];
-    for (let i = 0; i < pathLen; i++) {
-      path.push(Math.floor(Math.random() * 6));
+
+    // Generate path without immediate repeats
+    const path = [Math.floor(Math.random() * 6)];
+    while (path.length < pathLen) {
+      const next = Math.floor(Math.random() * 6);
+      if (next !== path[path.length - 1]) path.push(next);
     }
 
     api.stageEl.innerHTML = `
       <div class="question-label" id="rp-status">Quyon yo‘lini kuzating...</div>
       <div class="rabbit-grid" id="rabbit-grid">
-        ${tiles.map((t, i) => `<div class="rabbit-tile" data-idx="${i}">${t}</div>`).join('')}
+        ${tiles.map((t, i) => `<div class="rabbit-tile" data-idx="${i}"><span class="tile-icon">${t}</span><span class="rabbit" style="display:none">🐰</span></div>`).join('')}
       </div>
-      <div class="rabbit-dots" id="rabbit-dots" style="display:none;"></div>
+      <div class="rp-hint" id="rp-hint">Quyon sakrayapti...</div>
     `;
 
     const grid = api.stageEl.querySelector('#rabbit-grid');
     const status = api.stageEl.querySelector('#rp-status');
+    const hint = api.stageEl.querySelector('#rp-hint');
     const tileEls = [...grid.querySelectorAll('.rabbit-tile')];
 
-    // Show path
-    let delay = 600;
+    // Rabbit runs the path
+    let delay = 700;
     path.forEach((idx, i) => {
       api.later(() => {
         if (api.isDestroyed()) return;
-        tileEls.forEach(t => t.classList.remove('highlight'));
-        tileEls[idx].classList.add('highlight');
-        tileEls[idx].textContent = '🐰';
-        api.later(() => {
-          if (tileEls[idx]) tileEls[idx].textContent = tiles[idx];
-        }, 400);
+        // Hide all rabbits
+        tileEls.forEach(t => {
+          t.querySelector('.rabbit').style.display = 'none';
+          t.classList.remove('active');
+        });
+        // Show rabbit on current tile
+        const tile = tileEls[idx];
+        tile.querySelector('.rabbit').style.display = 'block';
+        tile.classList.add('active');
+        hint.textContent = `${i + 1}-qadam`;
       }, delay);
-      delay += 700;
+      delay += 650;
     });
 
-    // Player turn
+    // After path shown, player turn
     api.later(() => {
       if (api.isDestroyed()) return;
-      tileEls.forEach(t => t.classList.remove('highlight'));
+      tileEls.forEach(t => {
+        t.querySelector('.rabbit').style.display = 'none';
+        t.classList.remove('active');
+      });
       status.textContent = 'Endi yo‘lni takrorlang!';
+      hint.textContent = 'Kataklarni ketma-ket bosing';
+
       let step = 0;
+      const playerPath = [];
+
       tileEls.forEach((tile) => {
         tile.style.cursor = 'pointer';
         tile.onclick = () => {
           if (api.isDestroyed()) return;
           const idx = Number(tile.dataset.idx);
+          playerPath.push(idx);
+
           if (idx === path[step]) {
             tile.classList.add('correct');
+            tile.querySelector('.rabbit').style.display = 'block';
             step++;
+            hint.textContent = `${step}/${pathLen} to‘g‘ri`;
             if (step === path.length) {
               status.textContent = 'Ajoyib! ✓';
-              api.addCorrect(100 + pathLen * 15, tile);
-              api.later(startRound, 800);
+              hint.textContent = 'To‘g‘ri yo‘l!';
+              api.addCorrect(120 + pathLen * 20, tile);
+              api.later(startRound, 900);
             }
           } else {
             tile.classList.add('wrong');
             status.textContent = 'Xato!';
-            api.addWrong(20, tile);
-            api.later(startRound, 1000);
+            hint.textContent = 'Yo‘l noto‘g‘ri';
+            api.addWrong(25, tile);
+            api.later(startRound, 1100);
           }
         };
       });
-    }, delay + 300);
+    }, delay + 400);
   };
 
   startRound();
