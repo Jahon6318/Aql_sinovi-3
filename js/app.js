@@ -200,7 +200,7 @@ function renderHome() {
       <div class="greeting-row">
         <div>
           <div class="greeting-title">Salom, ${escapeHtml(name)}!</div>
-          <div class="rank-pill">${rank.league} ligasi · ${rank.title}</div>
+          <div class="rank-pill" id="home-rank-pill">${rank.league} ligasi · ${rank.title}</div>
         </div>
         <div class="streak-chip" title="Ketma-ket kunlar">
           <span class="flame">${ICONS.flame}</span>
@@ -329,6 +329,24 @@ function renderHome() {
     navigateTab('games');
   };
   bindGameCards();
+  loadHomeRank(st);
+}
+
+async function loadHomeRank(st) {
+  const pill = viewRoot.querySelector('#home-rank-pill');
+  if (!pill) return;
+  try {
+    const myName = getDisplayName();
+    const tgUser = getTelegramUser();
+    await upsertScore(myName, st.xp, tgUser?.id || null, tgUser?.username || null);
+    const data = await fetchLeaderboard(100);
+    const myIndex = data.findIndex((p) => p.name === myName);
+    const myRank = myIndex >= 0 ? myIndex + 1 : null;
+    const { current: rank } = getRank(st.xp);
+    if (myRank) {
+      pill.textContent = `#${myRank} · ${rank.league} ligasi`;
+    }
+  } catch {}
 }
 
 function renderGameCard(g, best) {
