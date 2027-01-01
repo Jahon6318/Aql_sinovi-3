@@ -2824,8 +2824,9 @@ body {
 .kb-window {
   position: relative;
   width: 164px;
-  height: 204px;
+  height: auto;
   margin: 2px auto 0;
+  padding: 6px 0;
   overflow: hidden;
   border-radius: 8px;
   background: rgba(21, 128, 40, .28);
@@ -2846,21 +2847,32 @@ body {
   overflow: hidden;
   box-shadow: 0 1px 0 rgba(0,0,0,.18);
 }
-.kb-cell::before {
-  content: '';
+.kb-cell::before, .kb-cell::after { content: none; }
+.kb-slide {
   position: absolute;
-  top: 0; bottom: 0;
+  top: 0;
+  bottom: 0;
   left: 0;
-  width: 28%;
-  background: rgba(255,255,255,.28);
+  width: 200%;
+  background-repeat: repeat-x;
+  background-size: 50% 100%;
+  animation: kbSide 1s linear infinite;
 }
-.kb-cell::after {
-  content: '';
-  position: absolute;
-  top: 0; bottom: 0;
-  left: 62%;
-  width: 14%;
-  background: rgba(0,0,0,.22);
+.kb-cell.on .kb-slide {
+  background-image: linear-gradient(90deg,
+    #ffd089 0%, #ff9a2e 16%, #ff6a00 34%, #9a3412 46%,
+    #ffb347 62%, #fff1cc 76%, #ff7a12 100%);
+}
+.kb-cell.off .kb-slide {
+  background-image: linear-gradient(90deg,
+    #d9f7ff 0%, #5adfff 16%, #1498c4 34%, #075985 46%,
+    #67e8f9 62%, #ecfeff 76%, #22c4ea 100%);
+}
+.kb-cell.rev .kb-slide { animation-direction: reverse; }
+.kb-window.paused .kb-slide { animation-play-state: paused; }
+@keyframes kbSide {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 .kb-cell.on { background: linear-gradient(90deg, #ff9a2e, #ff7a12 70%, #e85d00); }
 .kb-cell.off { background: linear-gradient(90deg, #5adfff, #22c4ea 70%, #1298c0); }
