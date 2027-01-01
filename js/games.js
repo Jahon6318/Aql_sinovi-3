@@ -168,7 +168,7 @@ export const GAMES_META = [
     title: 'Quyon Yo‘li',
     short: 'Xotira',
     category: 'Xotira',
-    desc: 'Quyon bog‘ bo‘ylab yuguradi. Yo‘lni eslab, nuqtalarni ulab takrorlang.',
+    desc: 'Quyon gulzor yonidan yuguradi. Yo‘lni eslab, burchak nuqtalarini ulang.',
     color: '#F59E0B',
     colorDark: '#B45309',
     soft: 'var(--cat-memory-soft)',
@@ -1622,28 +1622,37 @@ function runFlyCatcherGame(api) {
 }
 
 // ============================================================================
-// 12. QUYON YO‘LI — quyon bog‘ bo‘ylab yuguradi, keyin nuqtalar ulanadi
+// 12. QUYON YO‘LI — quyon katak yonidan, burchak nuqtalari bo‘ylab yuguradi
 // ============================================================================
 function runRabbitPathGame(api) {
-  const NEI = [
-    [1, 3],
-    [0, 2, 4],
-    [1, 5],
-    [0, 4],
-    [1, 3, 5],
-    [2, 4],
-  ];
-  const POS = [
-    [50, 54], [150, 54], [250, 54],
-    [50, 156], [150, 156], [250, 156],
-  ];
+  const VW = 300;
+  const VH = 220;
+  const NX = [26, 108, 190, 272];
+  const NY = [24, 110, 196];
+
+  const neighbors = (i) => {
+    const c = i % 4;
+    const r = Math.floor(i / 4);
+    const out = [];
+    if (c > 0) out.push(i - 1);
+    if (c < 3) out.push(i + 1);
+    if (r > 0) out.push(i - 4);
+    if (r < 2) out.push(i + 4);
+    return out;
+  };
+
+  const nodePos = (i) => [NX[i % 4], NY[Math.floor(i / 4)]];
+
+  const bed = (inner) =>
+    `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="3" fill="#8d6e63"/><rect x="3" y="3" width="58" height="44" fill="#43a047"/>${inner}<rect x="3" y="47" width="58" height="14" fill="#6d4c41"/></svg>`;
+
   const PLOTS = [
-    `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#66bb6a"/><circle cx="22" cy="26" r="7" fill="#ef5350"/><circle cx="22" cy="26" r="2.4" fill="#fdd835"/><circle cx="54" cy="22" r="6" fill="#fff"/><circle cx="54" cy="22" r="2" fill="#fbc02d"/><circle cx="40" cy="52" r="7" fill="#ec407a"/><circle cx="40" cy="52" r="2.4" fill="#fff59d"/></svg>`,
-    `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#aed581"/><circle cx="28" cy="30" r="12" fill="#fdd835"/><circle cx="28" cy="30" r="5" fill="#6d4c41"/><circle cx="54" cy="48" r="11" fill="#ffeb3b"/><circle cx="54" cy="48" r="4.5" fill="#5d4037"/><rect x="26" y="42" width="3" height="22" fill="#558b2f"/><rect x="52" y="58" width="3" height="16" fill="#558b2f"/></svg>`,
-    `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#81c784"/><ellipse cx="40" cy="44" rx="26" ry="16" fill="#29b6f6"/><ellipse cx="40" cy="44" rx="16" ry="8" fill="#4fc3f7"/><rect x="12" y="18" width="4" height="16" fill="#8d6e63"/><rect x="28" y="14" width="4" height="18" fill="#8d6e63"/><rect x="48" y="16" width="4" height="16" fill="#8d6e63"/><rect x="10" y="22" width="44" height="3" fill="#a1887f"/></svg>`,
-    `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#8bc34a"/><ellipse cx="26" cy="46" rx="14" ry="10" fill="#9e9e9e"/><ellipse cx="50" cy="38" rx="16" ry="12" fill="#bdbdbd"/><ellipse cx="46" cy="56" rx="12" ry="8" fill="#757575"/><ellipse cx="30" cy="44" rx="5" ry="3" fill="#e0e0e0" opacity=".6"/></svg>`,
-    `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#7cb342"/><path d="M8 18 C28 18 24 40 40 40 C58 40 52 64 74 62" fill="none" stroke="#d7ccc8" stroke-width="14" stroke-linecap="round"/><path d="M8 18 C28 18 24 40 40 40 C58 40 52 64 74 62" fill="none" stroke="#efebe9" stroke-width="4" stroke-linecap="round"/></svg>`,
-    `<svg viewBox="0 0 80 80"><rect width="80" height="80" fill="#689f38"/><circle cx="24" cy="28" r="8" fill="#f48fb1"/><circle cx="24" cy="28" r="3" fill="#fce4ec"/><circle cx="48" cy="24" r="7" fill="#ce93d8"/><circle cx="48" cy="24" r="2.5" fill="#fff"/><circle cx="36" cy="48" r="9" fill="#ff8a80"/><circle cx="36" cy="48" r="3" fill="#fff9c4"/><circle cx="58" cy="52" r="6" fill="#fff59d"/><circle cx="58" cy="52" r="2" fill="#f57f17"/></svg>`,
+    bed(`<ellipse cx="22" cy="26" rx="11" ry="8" fill="#9e9e9e"/><ellipse cx="34" cy="22" rx="8" ry="6" fill="#eeeeee"/><circle cx="48" cy="30" r="5" fill="#ec407a"/><circle cx="48" cy="30" r="2" fill="#fff59d"/>`),
+    bed(`<path d="M6 34 C20 34 18 16 34 18 C48 20 46 36 58 30" fill="none" stroke="#d7ccc8" stroke-width="7" stroke-linecap="round"/><circle cx="18" cy="18" r="4" fill="#f48fb1"/><circle cx="46" cy="14" r="4" fill="#f06292"/>`),
+    bed(`<circle cx="22" cy="20" r="8" fill="#fdd835"/><circle cx="22" cy="20" r="3" fill="#6d4c41"/><circle cx="42" cy="26" r="7" fill="#ffee58"/><circle cx="42" cy="26" r="2.6" fill="#5d4037"/><circle cx="50" cy="14" r="4" fill="#ec407a"/>`),
+    bed(`<path d="M8 36 C22 10 40 10 56 32" fill="none" stroke="#2e7d32" stroke-width="10" stroke-linecap="round"/><path d="M10 36 C22 16 40 16 54 34" fill="none" stroke="#66bb6a" stroke-width="4" stroke-linecap="round"/>`),
+    bed(`<rect x="10" y="10" width="44" height="28" rx="3" fill="#29b6f6"/><rect x="16" y="16" width="30" height="14" fill="#4fc3f7"/><rect x="12" y="30" width="4" height="12" fill="#8d6e63"/><rect x="24" y="30" width="4" height="12" fill="#8d6e63"/><rect x="36" y="30" width="4" height="12" fill="#8d6e63"/><rect x="48" y="30" width="4" height="12" fill="#8d6e63"/><rect x="10" y="34" width="44" height="3" fill="#a1887f"/>`),
+    bed(`<circle cx="18" cy="22" r="7" fill="#fdd835"/><circle cx="18" cy="22" r="2.5" fill="#6d4c41"/><circle cx="34" cy="16" r="6" fill="#ffeb3b"/><circle cx="34" cy="16" r="2.2" fill="#5d4037"/><circle cx="48" cy="26" r="7" fill="#fbc02d"/><circle cx="48" cy="26" r="2.5" fill="#4e342e"/>`),
   ];
 
   const bunnySvg = `<svg viewBox="0 0 64 64"><ellipse cx="32" cy="48" rx="14" ry="10" fill="#fff" stroke="#d6d3d1" stroke-width="1.4"/><circle cx="32" cy="30" r="12" fill="#fff" stroke="#d6d3d1" stroke-width="1.4"/><ellipse cx="24" cy="14" rx="4" ry="11" fill="#fff" stroke="#d6d3d1"/><ellipse cx="40" cy="14" rx="4" ry="11" fill="#fff" stroke="#d6d3d1"/><ellipse cx="24" cy="15" rx="1.8" ry="6" fill="#fecdd3"/><ellipse cx="40" cy="15" rx="1.8" ry="6" fill="#fecdd3"/><circle cx="28" cy="29" r="1.6" fill="#44403c"/><circle cx="36" cy="29" r="1.6" fill="#44403c"/><ellipse cx="32" cy="34" rx="2.1" ry="1.4" fill="#fb7185"/></svg>`;
@@ -1651,44 +1660,64 @@ function runRabbitPathGame(api) {
   let roundToken = 0;
 
   const makePath = (len) => {
-    let cur = Math.floor(Math.random() * 6);
+    let cur = Math.floor(Math.random() * 12);
     const path = [cur];
+    const used = new Set([cur]);
     let prev = -1;
     while (path.length < len) {
-      const opts = NEI[cur].filter((n) => n !== prev);
+      const nei = neighbors(cur);
+      let opts = nei.filter((n) => n !== prev && !used.has(n));
+      if (!opts.length) opts = nei.filter((n) => n !== prev);
+      if (!opts.length) opts = nei;
       const next = opts[Math.floor(Math.random() * opts.length)];
       prev = cur;
       cur = next;
+      used.add(cur);
       path.push(cur);
     }
     return path;
   };
 
-  const pt = (i) => `${POS[i][0]},${POS[i][1]}`;
+  const pt = (i) => {
+    const [x, y] = nodePos(i);
+    return `${x},${y}`;
+  };
 
   const startRound = () => {
     if (api.isDestroyed()) return;
     const token = ++roundToken;
     const alive = () => token === roundToken && !api.isDestroyed();
 
-    const pathLen = api.difficulty === 'easy' ? 3 : api.difficulty === 'hard' ? 5 : 4;
-    const thinkSec = api.difficulty === 'easy' ? 12 : api.difficulty === 'hard' ? 7 : 9;
+    const pathLen = api.difficulty === 'easy' ? 4 : api.difficulty === 'hard' ? 8 : 6;
+    const thinkSec = api.difficulty === 'easy' ? 14 : api.difficulty === 'hard' ? 8 : 11;
     const path = makePath(pathLen);
+
+    const tiles = [];
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        const cx = (NX[c] + NX[c + 1]) / 2;
+        const cy = (NY[r] + NY[r + 1]) / 2;
+        const n = r * 3 + c;
+        tiles.push(`<div class="rp-plot" style="left:${(cx / VW) * 100}%;top:${(cy / VH) * 100}%">${PLOTS[n]}</div>`);
+      }
+    }
+
+    const dots = Array.from({ length: 12 }, (_, i) => {
+      const [x, y] = nodePos(i);
+      return `<button type="button" class="rp-dot" data-i="${i}" style="left:${(x / VW) * 100}%;top:${(y / VH) * 100}%" aria-label="nuqta"></button>`;
+    }).join('');
 
     api.stageEl.innerHTML = `
       <div class="rp-wrap">
-        <div class="rp-status" id="rp-status">Quyon yuguryapti — yo‘lni eslang</div>
+        <div class="rp-status" id="rp-status">Quyon yo‘l yonidan yuguradi</div>
         <div class="rp-timer"><div class="rp-timer-fill" id="rp-timer"></div></div>
         <div class="rp-board" id="rp-board">
-          ${PLOTS.map((svg, i) => `
-            <div class="rp-plot" data-i="${i}" style="left:${(POS[i][0] / 300) * 100}%;top:${(POS[i][1] / 210) * 100}%">
-              ${svg}
-            </div>`).join('')}
-          <svg class="rp-lines" viewBox="0 0 300 210" preserveAspectRatio="none">
+          ${tiles.join('')}
+          <svg class="rp-lines" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="none">
             <polyline class="rp-trail" id="rp-trail" points=""></polyline>
             <polyline class="rp-user" id="rp-user" points=""></polyline>
           </svg>
-          ${POS.map((p, i) => `<span class="rp-dot" data-dot="${i}" style="left:${(p[0] / 300) * 100}%;top:${(p[1] / 210) * 100}%"></span>`).join('')}
+          ${dots}
           <div class="rp-bunny no-move" id="rp-bunny"><div class="rp-bunny-body">${bunnySvg}</div></div>
           <div class="rp-badge" id="rp-badge"></div>
         </div>
@@ -1704,35 +1733,45 @@ function runRabbitPathGame(api) {
     const hint = api.stageEl.querySelector('#rp-hint');
     const badge = api.stageEl.querySelector('#rp-badge');
     const timerFill = api.stageEl.querySelector('#rp-timer');
-    const cells = [...api.stageEl.querySelectorAll('.rp-plot')];
-    const dots = [...api.stageEl.querySelectorAll('.rp-dot')];
+    const dotEls = [...api.stageEl.querySelectorAll('.rp-dot')];
 
     const place = (i) => {
-      bunny.style.left = (POS[i][0] / 300) * 100 + '%';
-      bunny.style.top = (POS[i][1] / 210) * 100 + '%';
+      const [x, y] = nodePos(i);
+      bunny.style.left = (x / VW) * 100 + '%';
+      bunny.style.top = (y / VH) * 100 + '%';
+    };
+
+    const clearDots = () => {
+      dotEls.forEach((d) => d.classList.remove('hit', 'hot', 'bad'));
     };
 
     let phase = 'watch';
     place(path[0]);
+    dotEls[path[0]].classList.add('hit');
     trail.setAttribute('points', pt(path[0]));
     api.later(() => { if (alive()) bunny.classList.remove('no-move'); }, 40);
 
-    let delay = 700;
+    let delay = 680;
     for (let s = 1; s < path.length; s++) {
       const step = s;
       api.later(() => {
         if (!alive()) return;
         const prev = path[step - 1];
         const cur = path[step];
-        bunny.classList.toggle('face-l', POS[cur][0] < POS[prev][0]);
+        const [px] = nodePos(prev);
+        const [cx] = nodePos(cur);
+        bunny.classList.toggle('face-l', cx < px);
         bunny.classList.remove('hop');
         void bunny.offsetWidth;
         bunny.classList.add('hop');
         place(cur);
+        dotEls[prev].classList.remove('hot');
+        dotEls[prev].classList.add('hit');
+        dotEls[cur].classList.add('hot');
         trail.setAttribute('points', path.slice(0, step + 1).map(pt).join(' '));
         hint.textContent = `${step + 1} / ${pathLen}`;
       }, delay);
-      delay += 700;
+      delay += 640;
     }
 
     let step = 0;
@@ -1740,7 +1779,6 @@ function runRabbitPathGame(api) {
 
     const stopPlay = () => {
       phase = 'done';
-      cells.forEach((c) => c.classList.remove('play'));
       board.classList.remove('play');
     };
 
@@ -1765,22 +1803,20 @@ function runRabbitPathGame(api) {
       badge.innerHTML = '<div class="mark"><b>✓</b><span>Ajoyib</span></div>';
       status.textContent = 'Ajoyib!';
       hint.textContent = 'Yo‘l to‘g‘ri';
-      api.addCorrect(110 + pathLen * 18, board);
+      api.addCorrect(110 + pathLen * 16, board);
       api.later(() => { if (alive()) startRound(); }, 900);
     };
 
-    cells.forEach((cell) => {
-      cell.addEventListener('click', () => {
+    dotEls.forEach((dot) => {
+      dot.addEventListener('click', () => {
         if (!alive() || phase !== 'play') return;
-        const idx = Number(cell.dataset.i);
+        const idx = Number(dot.dataset.i);
         if (idx !== path[step]) {
-          cell.classList.add('bad');
-          dots[idx].classList.add('bad');
+          dot.classList.add('bad');
           fail();
           return;
         }
-        cell.classList.add('hit');
-        dots[idx].classList.add('hit');
+        dot.classList.add('hit');
         userPts.push(pt(idx));
         userLine.setAttribute('points', userPts.join(' '));
         step += 1;
@@ -1793,9 +1829,9 @@ function runRabbitPathGame(api) {
       if (!alive()) return;
       trail.classList.add('fade');
       bunny.classList.add('gone');
-      status.textContent = 'Endi shu yo‘lni toping';
-      hint.textContent = 'Boshlangan joydan nuqtalarni ulang';
-      cells.forEach((c) => c.classList.add('play'));
+      clearDots();
+      status.textContent = 'Yo‘lni nuqtalardan ulang';
+      hint.textContent = 'Quyon boshlangan nuqtadan';
       board.classList.add('play');
       phase = 'play';
       timerFill.style.transition = 'none';
@@ -1804,7 +1840,7 @@ function runRabbitPathGame(api) {
       timerFill.style.transition = `width ${thinkSec}s linear`;
       timerFill.style.width = '0%';
       api.later(() => { if (alive()) fail(); }, thinkSec * 1000);
-    }, delay + 450);
+    }, delay + 420);
   };
 
   startRound();
