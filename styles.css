@@ -2567,3 +2567,30 @@ body {
   z-index: 5; gap: 4px; pointer-events: none;
 }
 .lock-overlay span { font-size: 11px; font-weight: 600; }
+
+/* Rabbit Path */
+.rabbit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-width: 280px;
+  margin: 12px auto;
+}
+.rabbit-tile {
+  aspect-ratio: 1;
+  background: #fef3c7;
+  border: 2px solid #f59e0b;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  transition: transform 0.15s, background 0.15s;
+}
+.rabbit-tile.highlight {
+  background: #fde68a;
+  transform: scale(1.08);
+  border-color: #d97706;
+}
+.rabbit-tile.correct { background: #bbf7d0; border-color: #16a34a; }
+.rabbit-tile.wrong { background: #fecaca; border-color: #dc2626; }

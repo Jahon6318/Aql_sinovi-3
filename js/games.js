@@ -161,6 +161,21 @@ export const GAMES_META = [
     isNew: true,
     locked: true,
   },
+  {
+    id: 'rabbitpath',
+    folderId: 'xotira',
+    catId: 'memory',
+    title: 'Quyon Yo‘li',
+    short: 'Xotira',
+    category: 'Xotira',
+    desc: 'Quyon sakragan yo‘lni eslab qolib, nuqtalarni ulab takrorlang.',
+    color: '#F59E0B',
+    colorDark: '#B45309',
+    soft: 'var(--cat-memory-soft)',
+    duration: 50,
+    icon: ICONS.memory,
+    isNew: true,
+  },
 ];
 
 export function getGameMeta(id) {
@@ -346,6 +361,7 @@ export function mountMiniGame({ container, gameId, difficulty = 'medium', durati
     reaction: runReactionGame,
     flanker: runFlankerGame,
     flycatcher: runFlyCatcherGame,
+    rabbitpath: runRabbitPathGame,
   };
   (runners[gameId] || runCalcGame)(api);
 
@@ -1600,6 +1616,82 @@ function runFlyCatcherGame(api) {
         }, { once: true });
       });
     }, delay + 350);
+  };
+
+  startRound();
+}
+
+// ============================================================================
+// 12. QUYON YO‘LI (Rabbit Path)
+// ============================================================================
+function runRabbitPathGame(api) {
+  const tiles = ['🌱', '🌸', '🌻', '🪨', '💧', '🌿'];
+  let round = 0;
+
+  const startRound = () => {
+    if (api.isDestroyed()) return;
+    round++;
+    const pathLen = api.difficulty === 'easy' ? 3 : api.difficulty === 'hard' ? 5 : 4;
+    const path = [];
+    for (let i = 0; i < pathLen; i++) {
+      path.push(Math.floor(Math.random() * 6));
+    }
+
+    api.stageEl.innerHTML = `
+      <div class="question-label" id="rp-status">Quyon yo‘lini kuzating...</div>
+      <div class="rabbit-grid" id="rabbit-grid">
+        ${tiles.map((t, i) => `<div class="rabbit-tile" data-idx="${i}">${t}</div>`).join('')}
+      </div>
+      <div class="rabbit-dots" id="rabbit-dots" style="display:none;"></div>
+    `;
+
+    const grid = api.stageEl.querySelector('#rabbit-grid');
+    const status = api.stageEl.querySelector('#rp-status');
+    const tileEls = [...grid.querySelectorAll('.rabbit-tile')];
+
+    // Show path
+    let delay = 600;
+    path.forEach((idx, i) => {
+      api.later(() => {
+        if (api.isDestroyed()) return;
+        tileEls.forEach(t => t.classList.remove('highlight'));
+        tileEls[idx].classList.add('highlight');
+        tileEls[idx].textContent = '🐰';
+        api.later(() => {
+          if (tileEls[idx]) tileEls[idx].textContent = tiles[idx];
+        }, 400);
+      }, delay);
+      delay += 700;
+    });
+
+    // Player turn
+    api.later(() => {
+      if (api.isDestroyed()) return;
+      tileEls.forEach(t => t.classList.remove('highlight'));
+      status.textContent = 'Endi yo‘lni takrorlang!';
+      let step = 0;
+      tileEls.forEach((tile) => {
+        tile.style.cursor = 'pointer';
+        tile.onclick = () => {
+          if (api.isDestroyed()) return;
+          const idx = Number(tile.dataset.idx);
+          if (idx === path[step]) {
+            tile.classList.add('correct');
+            step++;
+            if (step === path.length) {
+              status.textContent = 'Ajoyib! ✓';
+              api.addCorrect(100 + pathLen * 15, tile);
+              api.later(startRound, 800);
+            }
+          } else {
+            tile.classList.add('wrong');
+            status.textContent = 'Xato!';
+            api.addWrong(20, tile);
+            api.later(startRound, 1000);
+          }
+        };
+      });
+    }, delay + 300);
   };
 
   startRound();
