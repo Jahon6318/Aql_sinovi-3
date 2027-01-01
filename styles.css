@@ -2850,7 +2850,7 @@ body {
 .kb-cell.off {
   background: linear-gradient(90deg, #c8f6ff 0%, #3ad4f5 30%, #14b7e0 68%, #0c86ab 100%);
 }
-.kb-cell.off::before,
+.kb-window.paused .kb-cell.off::before,
 .kb-window.paused .kb-cell.on::before {
   content: '';
   position: absolute;
@@ -2858,7 +2858,7 @@ body {
   width: 26%;
   background: rgba(255,255,255,.4);
 }
-.kb-cell.off::after,
+.kb-window.paused .kb-cell.off::after,
 .kb-window.paused .kb-cell.on::after {
   content: '';
   position: absolute;
@@ -2876,6 +2876,12 @@ body {
     #dff7ff 33.33%, #5adfff 39%, #1298c4 45%, #075985 49%, #7ee7f7 56%, #dff7ff 62%, #22c4ea 66.66%,
     #ffe3ad 66.66%, #ff9a2e 72%, #ff6400 78%, #9a3412 82%, #ffb347 90%, #ffe3ad 96%, #ff7a12 100%);
 }
+.kb-slide.blue {
+  background-image: linear-gradient(90deg,
+    #e7fbff 0%, #5adfff 8%, #14b7e0 16%, #075985 22%, #9aecf8 30%, #e7fbff 33.33%,
+    #e7fbff 33.33%, #5adfff 41%, #14b7e0 49%, #075985 55%, #9aecf8 63%, #22c4ea 66.66%,
+    #e7fbff 66.66%, #5adfff 74%, #14b7e0 82%, #075985 88%, #9aecf8 96%, #22c4ea 100%);
+}
 @keyframes kbSide {
   from { transform: translateX(0); }
   to { transform: translateX(-66.666%); }
@@ -2889,7 +2895,8 @@ body {
   width: 48px;
   height: 30px;
   border-radius: 3px;
-  background: linear-gradient(90deg, #6f9aa3, #4d757e 70%, #3d6169);
+  overflow: hidden;
+  background: #1288aa;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2898,6 +2905,10 @@ body {
   color: #111;
   z-index: 2;
   box-shadow: inset -7px 0 0 rgba(0,0,0,.2);
+}
+.kb-hole span {
+  position: relative;
+  z-index: 1;
 }
 .kb-badge {
   position: absolute;

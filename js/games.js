@@ -2128,7 +2128,7 @@ function runCubeDigitGame(api) {
         if (pattern[i]) {
           bits.push(`<div class="kb-cell on"><div class="kb-slide" style="animation-duration:${dur}s"></div></div>`);
         } else {
-          bits.push('<div class="kb-cell off"></div>');
+          bits.push(`<div class="kb-cell off"><div class="kb-slide blue" style="animation-duration:${dur}s"></div></div>`);
         }
       }
       rows.push(`<div class="kb-row">${bits.join('')}</div>`);
@@ -2136,7 +2136,7 @@ function runCubeDigitGame(api) {
     const holeHtml = holeIdx.map((i) => {
       const c = i % 3;
       const r = Math.floor(i / 3);
-      return `<div class="kb-hole" style="left:${6 + c * 52}px;top:${8 + r * 34}px">?</div>`;
+      return `<div class="kb-hole" style="left:${6 + c * 52}px;top:${8 + r * 34}px"><div class="kb-slide blue" style="animation-duration:${dur}s"></div><span>?</span></div>`;
     }).join('');
     const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
       .map((n) => `<button type="button" class="kb-key" data-n="${n}">${n}</button>`)
