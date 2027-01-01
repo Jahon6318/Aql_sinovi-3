@@ -177,21 +177,6 @@ export const GAMES_META = [
     isNew: true,
   },
   {
-    id: 'mimic',
-    folderId: 'mantiq',
-    catId: 'logic',
-    title: 'Soya Mevalari',
-    short: 'Mantiq',
-    category: 'Mantiq',
-    desc: 'Qutidagi qora soya qaysi mevaga o‘xshaydi? Mos mevalarni tanlang.',
-    color: '#F97316',
-    colorDark: '#C2410C',
-    soft: 'var(--cat-logic-soft)',
-    duration: 45,
-    icon: ICONS.mimic,
-    isNew: true,
-  },
-  {
     id: 'cubes',
     folderId: 'mantiq',
     catId: 'logic',
@@ -204,6 +189,21 @@ export const GAMES_META = [
     soft: 'var(--cat-logic-soft)',
     duration: 45,
     icon: ICONS.cubes,
+    isNew: true,
+  },
+  {
+    id: 'mimic',
+    folderId: 'mantiq',
+    catId: 'logic',
+    title: 'Soya Mevalari',
+    short: 'Mantiq',
+    category: 'Mantiq',
+    desc: 'Qutidagi qora soya qaysi mevaga o‘xshaydi? Mos mevalarni tanlang.',
+    color: '#F97316',
+    colorDark: '#C2410C',
+    soft: 'var(--cat-logic-soft)',
+    duration: 45,
+    icon: ICONS.mimic,
     isNew: true,
   },
 ];
@@ -1963,6 +1963,7 @@ const MIMIC_FRUITS = [
 
 function runMimicGame(api) {
   const need = api.difficulty === 'easy' ? 1 : api.difficulty === 'hard' ? 3 : 2;
+  const pace = api.difficulty === 'easy' ? 1 : api.difficulty === 'hard' ? 2 : 1.45;
   let movers = [];
   let motion = true;
   let lastT = 0;
@@ -1986,11 +1987,11 @@ function runMimicGame(api) {
         else if (m.x > maxX) { m.x = maxX; m.vx = -Math.abs(m.vx); }
         if (m.y < minY) { m.y = minY; m.vy = Math.abs(m.vy); }
         else if (m.y > maxY) { m.y = maxY; m.vy = -Math.abs(m.vy); }
-        m.vx += (Math.random() - 0.5) * 26 * dt;
-        m.vy += (Math.random() - 0.5) * 26 * dt;
+        m.vx += (Math.random() - 0.5) * 26 * pace * dt;
+        m.vy += (Math.random() - 0.5) * 26 * pace * dt;
         const sp = Math.hypot(m.vx, m.vy) || 1;
-        const cap = 64;
-        const floor = 32;
+        const cap = 64 * pace;
+        const floor = 32 * pace;
         const scale = sp > cap ? cap / sp : sp < floor ? floor / sp : 1;
         m.vx *= scale;
         m.vy *= scale;
@@ -2040,7 +2041,7 @@ function runMimicGame(api) {
     const ch = crate.clientHeight || 168;
     movers = slotEls.map((el) => {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 38 + Math.random() * 24;
+      const spd = (38 + Math.random() * 24) * pace;
       const x = 40 + Math.random() * Math.max(10, cw - 80);
       const y = 50 + Math.random() * Math.max(10, ch - 100);
       el.style.left = x + 'px';
