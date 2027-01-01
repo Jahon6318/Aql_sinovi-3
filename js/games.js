@@ -2140,7 +2140,7 @@ function runCubeDigitGame(api) {
       const speed = (dur * (0.7 + (i % 5) * 0.14)).toFixed(2);
       const delay = (-((i * 0.53) % dur)).toFixed(2);
       const rev = i % 2 ? ' rev' : '';
-      return `<div class="kb-hole${rev}" style="left:${6 + c * 52}px;top:${8 + r * 34}px"><div class="kb-slide gold" style="animation-duration:${speed}s;animation-delay:${delay}s"></div><span>?</span></div>`;
+      return `<div class="kb-hole${rev}" style="left:${6 + c * 52}px;top:${8 + r * 34}px"><div class="kb-slide" style="animation-duration:${speed}s;animation-delay:${delay}s"></div><span>?</span></div>`;
     }).join('');
     const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
       .map((n) => `<button type="button" class="kb-key" data-n="${n}">${n}</button>`)
