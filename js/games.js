@@ -1947,26 +1947,55 @@ const MIMIC_FRUITS = [
 
 function runMimicGame(api) {
   const need = api.difficulty === 'easy' ? 1 : api.difficulty === 'hard' ? 3 : 2;
+  let movers = [];
+  let motion = true;
+  let lastT = 0;
 
-  const slotsFor = (n) => {
-    const base = n === 1 ? [[50, 58]] : n === 2 ? [[32, 62], [68, 50]] : [[22, 64], [50, 46], [78, 62]];
-    return base.map(([x, y]) => ({
-      x: Math.min(80, Math.max(20, x + rand(-3, 3))),
-      y: Math.min(72, Math.max(42, y + rand(-3, 3))),
-    }));
+  const frame = (t) => {
+    if (!motion || api.isDestroyed()) return;
+    const dt = lastT ? Math.min(0.04, (t - lastT) / 1000) : 0.016;
+    lastT = t;
+    const crate = api.stageEl.querySelector('#mim-crate');
+    if (crate && movers.length) {
+      const cw = crate.clientWidth;
+      const ch = crate.clientHeight;
+      const minX = 34;
+      const maxX = Math.max(minX + 8, cw - 34);
+      const minY = 44;
+      const maxY = Math.max(minY + 8, ch - 34);
+      for (const m of movers) {
+        m.x += m.vx * dt;
+        m.y += m.vy * dt;
+        if (m.x < minX) { m.x = minX; m.vx = Math.abs(m.vx); }
+        else if (m.x > maxX) { m.x = maxX; m.vx = -Math.abs(m.vx); }
+        if (m.y < minY) { m.y = minY; m.vy = Math.abs(m.vy); }
+        else if (m.y > maxY) { m.y = maxY; m.vy = -Math.abs(m.vy); }
+        m.vx += (Math.random() - 0.5) * 26 * dt;
+        m.vy += (Math.random() - 0.5) * 26 * dt;
+        const sp = Math.hypot(m.vx, m.vy) || 1;
+        const cap = 64;
+        const floor = 32;
+        const scale = sp > cap ? cap / sp : sp < floor ? floor / sp : 1;
+        m.vx *= scale;
+        m.vy *= scale;
+        m.el.style.left = m.x + 'px';
+        m.el.style.top = m.y + 'px';
+      }
+    }
+    requestAnimationFrame(frame);
   };
+  requestAnimationFrame(frame);
 
   const startRound = () => {
     if (api.isDestroyed()) return;
     const targets = shuffle(MIMIC_FRUITS).slice(0, need);
     const targetIds = new Set(targets.map((f) => f.id));
     const options = shuffle(MIMIC_FRUITS);
-    const slots = slotsFor(need);
     let found = 0;
     let locked = false;
 
     const slotHtml = targets.map((f, i) => `
-      <div class="mim-slot" data-slot="${i}" style="left:${slots[i].x}%;top:${slots[i].y}%">
+      <div class="mim-slot" data-slot="${i}">
         <div class="mim-shadow">${f.svg}</div>
         <div class="mim-real"></div>
       </div>`).join('');
@@ -1990,9 +2019,22 @@ function runMimicGame(api) {
     const badge = api.stageEl.querySelector('#mim-badge');
     const buttons = [...api.stageEl.querySelectorAll('.mim-opt')];
     const slotEls = [...api.stageEl.querySelectorAll('.mim-slot')];
+    const crate = api.stageEl.querySelector('#mim-crate');
+    const cw = crate.clientWidth || 300;
+    const ch = crate.clientHeight || 168;
+    movers = slotEls.map((el) => {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 38 + Math.random() * 24;
+      const x = 40 + Math.random() * Math.max(10, cw - 80);
+      const y = 50 + Math.random() * Math.max(10, ch - 100);
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      return { el, x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd };
+    });
 
     const finishRound = (ok) => {
       locked = true;
+      movers = [];
       buttons.forEach((b) => { b.disabled = true; });
       if (ok) {
         badge.innerHTML = '<div class="mim-mark good"><b>✓</b><span>Ajoyib</span></div>';
