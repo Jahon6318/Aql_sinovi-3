@@ -198,7 +198,7 @@ export const GAMES_META = [
     title: 'Kub Raqam',
     short: 'Mantiq',
     category: 'Mantiq',
-    desc: 'To‘q sariq kublar qaysi raqamni yasayapti? Yopiq katakka qaramay toping.',
+    desc: 'To‘q sariq kublar yuqoriga yurib raqam yasaydi. Qaysi raqam?',
     color: '#16A34A',
     colorDark: '#166534',
     soft: 'var(--cat-logic-soft)',
@@ -2109,80 +2109,79 @@ const CUBE_DIGITS = {
   9: [1,1,1, 1,0,1, 1,1,1, 0,0,1, 0,0,1, 0,0,1],
 };
 
-function cubeMask(pattern, want) {
-  const mask = Array(18).fill(true);
-  const fits = (m) => {
-    let n = 0;
-    for (let d = 0; d <= 9; d++) {
-      const bits = CUBE_DIGITS[d];
-      let ok = true;
-      for (let i = 0; i < 18; i++) {
-        if (!m[i]) continue;
-        if (bits[i] !== pattern[i]) { ok = false; break; }
-      }
-      if (ok) n++;
-      if (n > 1) return false;
-    }
-    return n === 1;
-  };
-  const order = shuffle([...Array(18).keys()]);
-  let hidden = 0;
-  for (const i of order) {
-    if (hidden >= want) break;
-    mask[i] = false;
-    if (!fits(mask)) mask[i] = true;
-    else hidden++;
-  }
-  return mask;
-}
-
 function runCubeDigitGame(api) {
-  const hideN = api.difficulty === 'easy' ? 1 : api.difficulty === 'hard' ? 3 : 2;
+  const hideN = api.difficulty === 'easy' ? 0 : api.difficulty === 'hard' ? 3 : 1;
   const pool = api.difficulty === 'easy' ? [0, 1, 2, 4, 7] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const speed = api.difficulty === 'easy' ? 42 : api.difficulty === 'hard' ? 66 : 52;
+  const CELL = 34;
+  const PAD = 2;
+  const cycleRows = PAD + 6;
+  let scrolling = false;
+  let scroll = 0;
+  let lastT = 0;
+  let motion = true;
+
+  const frame = (t) => {
+    if (!motion || api.isDestroyed()) return;
+    const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016;
+    lastT = t;
+    const strip = api.stageEl.querySelector('#kb-strip');
+    if (strip && scrolling) {
+      scroll = (scroll + speed * dt) % (cycleRows * CELL);
+      strip.style.transform = `translateY(${-scroll}px)`;
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 
   const startRound = () => {
     if (api.isDestroyed()) return;
     const digit = pick(pool);
     const pattern = CUBE_DIGITS[digit];
-    const mask = cubeMask(pattern, hideN);
     let locked = false;
-
-    const cells = pattern.map((v, i) => (
-      mask[i]
-        ? `<div class="kb-cell ${v ? 'on' : 'off'}"></div>`
-        : `<div class="kb-cell hide"><span>?</span></div>`
-    )).join('');
+    const rows = [];
+    for (let r = 0; r < PAD; r++) rows.push([0, 0, 0]);
+    for (let r = 0; r < 6; r++) rows.push(pattern.slice(r * 3, r * 3 + 3));
+    const stripRows = rows.concat(rows);
+    const rowHtml = stripRows.map((row) => `
+      <div class="kb-row">${row.map((v) => `<div class="kb-cell ${v ? 'on' : 'off'}"></div>`).join('')}</div>`).join('');
+    const holes = shuffle([...Array(18).keys()]).slice(0, hideN);
+    const holeHtml = holes.map((i) => {
+      const c = i % 3;
+      const r = Math.floor(i / 3);
+      return `<div class="kb-hole" style="left:${6 + c * 52}px;top:${2 + r * 34}px">?</div>`;
+    }).join('');
     const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
       .map((n) => `<button type="button" class="kb-key" data-n="${n}">${n}</button>`)
       .join('');
 
+    scroll = Math.random() * cycleRows * CELL;
+    scrolling = true;
+
     api.stageEl.innerHTML = `
       <div class="kb-wrap">
         <div class="kb-q">To‘q sariq kublar qaysi raqam?</div>
-        <div class="kb-board" id="kb-board">
-          ${cells}
+        <div class="kb-window" id="kb-window">
+          <div class="kb-strip" id="kb-strip">${rowHtml}</div>
+          ${holeHtml}
           <div class="kb-badge" id="kb-badge"></div>
         </div>
         <div class="kb-answer" id="kb-answer"></div>
         <div class="kb-pad">${keys}</div>
       </div>`;
 
-    const board = api.stageEl.querySelector('#kb-board');
+    const strip = api.stageEl.querySelector('#kb-strip');
     const badge = api.stageEl.querySelector('#kb-badge');
     const answerEl = api.stageEl.querySelector('#kb-answer');
     const keyEls = [...api.stageEl.querySelectorAll('.kb-key')];
-
-    const reveal = () => {
-      [...board.querySelectorAll('.kb-cell')].forEach((el, i) => {
-        el.className = `kb-cell ${pattern[i] ? 'on' : 'off'}`;
-        el.innerHTML = '';
-      });
-    };
+    strip.style.transform = `translateY(${-scroll}px)`;
 
     const finish = (ok) => {
       locked = true;
+      scrolling = false;
+      strip.style.transform = `translateY(${-PAD * CELL}px)`;
+      api.stageEl.querySelectorAll('.kb-hole').forEach((h) => h.remove());
       keyEls.forEach((b) => { b.disabled = true; });
-      reveal();
       answerEl.textContent = String(digit);
       answerEl.classList.add(ok ? 'ok' : 'bad');
       badge.innerHTML = ok
