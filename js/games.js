@@ -198,7 +198,7 @@ export const GAMES_META = [
     title: 'Kub Raqam',
     short: 'Mantiq',
     category: 'Mantiq',
-    desc: 'To‘q sariq kublar raqam yasaydi. Rang har bir kub ichida yon tomonga yuradi.',
+    desc: 'Raqam kataklari sekin sariq va ko‘kka o‘zgaradi. Qolgani ko‘k.',
     color: '#16A34A',
     colorDark: '#166534',
     soft: 'var(--cat-logic-soft)',
@@ -2112,7 +2112,7 @@ const CUBE_DIGITS = {
 function runCubeDigitGame(api) {
   const hideN = api.difficulty === 'easy' ? 0 : api.difficulty === 'hard' ? 3 : 1;
   const pool = api.difficulty === 'easy' ? [0, 1, 2, 4, 7] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-  const dur = api.difficulty === 'easy' ? 1.35 : api.difficulty === 'hard' ? 0.55 : 0.9;
+  const dur = api.difficulty === 'easy' ? 3.4 : api.difficulty === 'hard' ? 2.2 : 2.8;
 
   const startRound = () => {
     if (api.isDestroyed()) return;
@@ -2125,9 +2125,11 @@ function runCubeDigitGame(api) {
       const bits = [];
       for (let c = 0; c < 3; c++) {
         const i = r * 3 + c;
-        const delay = (-(i * 0.15 + Math.random() * 0.9)).toFixed(2);
-        const rev = (i + r) % 2 ? ' rev' : '';
-        bits.push(`<div class="kb-cell ${pattern[i] ? 'on' : 'off'}${rev}"><div class="kb-slide" style="animation-duration:${dur}s;animation-delay:${delay}s"></div></div>`);
+        if (pattern[i]) {
+          bits.push(`<div class="kb-cell on"><div class="kb-slide" style="animation-duration:${dur}s"></div></div>`);
+        } else {
+          bits.push('<div class="kb-cell off"></div>');
+        }
       }
       rows.push(`<div class="kb-row">${bits.join('')}</div>`);
     }
