@@ -2125,18 +2125,22 @@ function runCubeDigitGame(api) {
       const bits = [];
       for (let c = 0; c < 3; c++) {
         const i = r * 3 + c;
-        if (pattern[i]) {
-          bits.push(`<div class="kb-cell on"><div class="kb-slide" style="animation-duration:${dur}s"></div></div>`);
-        } else {
-          bits.push(`<div class="kb-cell off"><div class="kb-slide blue" style="animation-duration:${dur}s"></div></div>`);
-        }
+        const speed = (dur * (0.65 + ((i * 5 + r) % 6) * 0.12)).toFixed(2);
+        const delay = (-((i * 0.47 + r * 0.31) % dur)).toFixed(2);
+        const rev = (i + r * 2) % 3 === 0 ? ' rev' : '';
+        const kind = pattern[i] ? 'on' : 'off';
+        const tone = pattern[i] ? '' : ' blue';
+        bits.push(`<div class="kb-cell ${kind}${rev}"><div class="kb-slide${tone}" style="animation-duration:${speed}s;animation-delay:${delay}s"></div></div>`);
       }
       rows.push(`<div class="kb-row">${bits.join('')}</div>`);
     }
     const holeHtml = holeIdx.map((i) => {
       const c = i % 3;
       const r = Math.floor(i / 3);
-      return `<div class="kb-hole" style="left:${6 + c * 52}px;top:${8 + r * 34}px"><div class="kb-slide blue" style="animation-duration:${dur}s"></div><span>?</span></div>`;
+      const speed = (dur * (0.7 + (i % 5) * 0.14)).toFixed(2);
+      const delay = (-((i * 0.53) % dur)).toFixed(2);
+      const rev = i % 2 ? ' rev' : '';
+      return `<div class="kb-hole${rev}" style="left:${6 + c * 52}px;top:${8 + r * 34}px"><div class="kb-slide blue" style="animation-duration:${speed}s;animation-delay:${delay}s"></div><span>?</span></div>`;
     }).join('');
     const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
       .map((n) => `<button type="button" class="kb-key" data-n="${n}">${n}</button>`)

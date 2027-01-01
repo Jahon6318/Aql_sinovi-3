@@ -2882,6 +2882,8 @@ body {
     #e7fbff 33.33%, #5adfff 41%, #14b7e0 49%, #075985 55%, #9aecf8 63%, #22c4ea 66.66%,
     #e7fbff 66.66%, #5adfff 74%, #14b7e0 82%, #075985 88%, #9aecf8 96%, #22c4ea 100%);
 }
+.kb-cell.rev .kb-slide,
+.kb-hole.rev .kb-slide { animation-direction: reverse; }
 @keyframes kbSide {
   from { transform: translateX(0); }
   to { transform: translateX(-66.666%); }
