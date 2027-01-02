@@ -327,7 +327,8 @@ export function mountMiniGame({ container, gameId, difficulty = 'medium', durati
       combo += 1;
       if (combo > maxCombo) maxCombo = combo;
       const mult = combo >= 8 ? 4 : combo >= 5 ? 3 : combo >= 3 ? 2 : 1;
-      const pts = Math.round(base * (1 + (mult - 1) * 0.35));
+      const diffMult = difficulty === 'easy' ? 0.7 : difficulty === 'hard' ? 1.45 : 1;
+      const pts = Math.round(base * (1 + (mult - 1) * 0.35) * diffMult);
       score += pts;
       sfx.correct(combo);
       haptic(combo >= 5 ? 'medium' : 'light');
@@ -1416,7 +1417,7 @@ export function mountStressTest({ container, difficulty = 'medium', onFinish }) 
     const handleAnswer = (ok, el) => {
       if (ok) {
         correctCount++;
-        score += 95;
+        score += Math.round(95 * (difficulty === 'easy' ? 0.7 : difficulty === 'hard' ? 1.45 : 1));
         stressLevel -= 6;
         el.classList.add('correct');
         sfx.correct(correctCount);

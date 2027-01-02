@@ -311,7 +311,7 @@ function checkGeneralAchievements(newlyUnlocked) {
 }
 
 export function normalizeScoreToPercent(gameId, score, difficulty = 'medium') {
-  const mult = difficulty === 'easy' ? 0.85 : difficulty === 'hard' ? 1.15 : 1;
+  const mult = difficulty === 'easy' ? 0.7 : difficulty === 'hard' ? 1.45 : 1;
   const target = ({
     calc: 1200,
     memory: 900,
