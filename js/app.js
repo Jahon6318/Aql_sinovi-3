@@ -1537,7 +1537,7 @@ function confirmExitGame(onExit) {
 
 function openDuelPicker() {
   const st = getState();
-  const options = GAMES_META.filter((g) => !g.locked || isGameUnlocked(g.id));
+  const options = GAMES_META;
   viewRoot.innerHTML = `
     <div class="fade-in">
       <div class="section-head" style="margin-top:0;">
