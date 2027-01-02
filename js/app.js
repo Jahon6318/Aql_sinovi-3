@@ -33,6 +33,7 @@ import {
   normalizeScoreToPercent,
   getLast7Days,
   getLeagueStandings,
+  getPeriodXp,
   ACHIEVEMENTS,
   CATEGORIES,
   CORE_RADAR_CATEGORIES,
@@ -63,6 +64,7 @@ let currentTab = 'home';
 let selectedCategory = 'all';
 let currentFolder = null;
 let statsSubTab = 'overview'; // 'overview' | 'league' | 'badges'
+let leaguePeriod = 'all'; // 'daily' | 'weekly' | 'all'
 let activeRunner = null;
 let sessionTimer = null;
 
@@ -338,7 +340,7 @@ async function loadHomeRank(st) {
   try {
     const myName = getDisplayName();
     const tgUser = getTelegramUser();
-    await upsertScore(myName, st.xp, tgUser?.id || null, tgUser?.username || null);
+    await upsertScore(myName, st.xp, tgUser?.id || null, tgUser?.username || null, getPeriodXp());
     const data = await fetchLeaderboard(100);
     const myIndex = data.findIndex((p) => p.name === myName);
     const myRank = myIndex >= 0 ? myIndex + 1 : null;
@@ -1157,11 +1159,18 @@ function renderStats() {
       ` : ''}
     `;
   } else if (statsSubTab === 'league') {
+    const periodLabel = leaguePeriod === 'daily' ? 'Kunlik Natija' : leaguePeriod === 'weekly' ? 'Haftalik Natija' : 'Doimiy Natija';
+    const periodHint = leaguePeriod === 'daily' ? 'Har kuni yangilanadi' : leaguePeriod === 'weekly' ? 'Har hafta yangilanadi' : 'Doimiy saqlanadi';
     bodyHTML = `
+      <div class="diff-tabs" style="margin-bottom:12px;">
+        <button type="button" class="diff-tab ${leaguePeriod === 'daily' ? 'active' : ''}" data-period="daily">Kunlik</button>
+        <button type="button" class="diff-tab ${leaguePeriod === 'weekly' ? 'active' : ''}" data-period="weekly">Haftalik</button>
+        <button type="button" class="diff-tab ${leaguePeriod === 'all' ? 'active' : ''}" data-period="all">Doimiy</button>
+      </div>
       <div class="result-card" style="padding:14px 16px;">
-        <div style="font-size:12px;font-weight:800;color:var(--text-muted);text-transform:uppercase;">Global Reyting</div>
+        <div style="font-size:12px;font-weight:800;color:var(--text-muted);text-transform:uppercase;">${periodLabel}</div>
         <div class="result-score-big" style="font-size:32px;" id="my-rank-display">Yuklanmoqda...</div>
-        <div style="font-size:12px;color:var(--text-muted);font-weight:600;">Barcha o‘yinchilar bilan real reyting</div>
+        <div style="font-size:12px;color:var(--text-muted);font-weight:600;">${periodHint}</div>
       </div>
       <div class="league-list" id="league-list">
         <div style="padding:20px;text-align:center;opacity:0.6;">Yuklanmoqda...</div>
@@ -1213,6 +1222,15 @@ function renderStats() {
     };
   });
 
+  viewRoot.querySelectorAll('[data-period]').forEach((btn) => {
+    btn.onclick = () => {
+      sfx.tap();
+      haptic('select');
+      leaguePeriod = btn.dataset.period;
+      renderStats();
+    };
+  });
+
   const invBtn = viewRoot.querySelector('#btn-invite-friend');
   if (invBtn) {
     invBtn.onclick = () => handleShare(
@@ -1222,26 +1240,32 @@ function renderStats() {
 
   // Real leaderboard yuklash
   if (statsSubTab === 'league') {
-    loadRealLeaderboard(st);
+    loadRealLeaderboard(st, leaguePeriod);
   }
 }
 
-async function loadRealLeaderboard(st) {
+async function loadRealLeaderboard(st, period = 'all') {
   const listEl = viewRoot.querySelector('#league-list');
   const rankEl = viewRoot.querySelector('#my-rank-display');
   if (!listEl) return;
 
-  // Avval o‘z ballimizni yangilaymiz
   const myName = getDisplayName();
   const tgUser = getTelegramUser();
-  await upsertScore(myName, st.xp, tgUser?.id || null, tgUser?.username || null);
+  const periods = getPeriodXp();
+  await upsertScore(myName, st.xp, tgUser?.id || null, tgUser?.username || null, periods);
 
-  const data = await fetchLeaderboard(30);
+  const data = await fetchLeaderboard(30, period);
   if (!data || data.length === 0) {
     listEl.innerHTML = '<div style="padding:20px;text-align:center;opacity:0.6;">Hali hech kim yo‘q. Birinchi bo‘ling!</div>';
     if (rankEl) rankEl.textContent = '#—';
     return;
   }
+
+  const scoreOf = (p) => {
+    if (period === 'daily') return p.daily_xp || 0;
+    if (period === 'weekly') return p.weekly_xp || 0;
+    return p.xp || 0;
+  };
 
   const myIndex = data.findIndex((p) => p.name === myName);
   const myRank = myIndex >= 0 ? myIndex + 1 : data.length + 1;
@@ -1251,7 +1275,8 @@ async function loadRealLeaderboard(st) {
   listEl.innerHTML = data.map((p, i) => {
     const isMe = p.name === myName;
     const rank = i + 1;
-    const league = p.xp >= 1600 ? 'Oltin' : p.xp >= 800 ? 'Kumush' : 'Bronza';
+    const score = scoreOf(p);
+    const league = score >= 1600 ? 'Oltin' : score >= 800 ? 'Kumush' : 'Bronza';
     return `
       <div class="league-row ${isMe ? 'is-me' : ''} ${rank <= 3 ? `top-${rank}` : ''}">
         <div class="league-rank">${rank}</div>
@@ -1259,11 +1284,12 @@ async function loadRealLeaderboard(st) {
           <div class="league-name">${escapeHtml(p.name)} ${isMe ? '(Siz)' : ''}</div>
           <div class="league-tag">${league} ligasi</div>
         </div>
-        <div class="league-xp">${p.xp} XP</div>
+        <div class="league-xp">${score} XP</div>
       </div>
     `;
   }).join('');
 }
+
 
 // ============================================================================
 // SETTINGS VIEW

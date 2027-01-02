@@ -77,6 +77,27 @@ export function yesterdayKey() {
   return todayKey(d);
 }
 
+export function weekStartKey(date = new Date()) {
+  const d = new Date(date);
+  const day = d.getDay(); // 0 = Sunday
+  const diff = day === 0 ? 6 : day - 1; // Monday
+  d.setDate(d.getDate() - diff);
+  return todayKey(d);
+}
+
+export function getPeriodXp() {
+  const today = todayKey();
+  const weekStart = weekStartKey();
+  const daily = (state.dailyLog && state.dailyLog[today] && state.dailyLog[today].xp) || 0;
+  let weekly = 0;
+  if (state.dailyLog) {
+    Object.keys(state.dailyLog).forEach((k) => {
+      if (k >= weekStart) weekly += state.dailyLog[k].xp || 0;
+    });
+  }
+  return { daily, weekly, today, weekStart };
+}
+
 function defaultBestScores() {
   const map = {};
   GAME_IDS.forEach((id) => { map[id] = 0; });
