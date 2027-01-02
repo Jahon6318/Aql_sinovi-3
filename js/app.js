@@ -65,6 +65,7 @@ let selectedCategory = 'all';
 let currentFolder = null;
 let statsSubTab = 'overview'; // 'overview' | 'league' | 'badges'
 let leaguePeriod = 'all'; // 'daily' | 'weekly' | 'all'
+let homePeriod = 'all';
 let activeRunner = null;
 let sessionTimer = null;
 
@@ -285,6 +286,19 @@ function renderHome() {
       </div>
 
       <div class="section-head">
+        <h3 class="section-title">Reyting</h3>
+        <button type="button" class="section-link" id="btn-see-ranking">Barchasi →</button>
+      </div>
+      <div class="diff-tabs" style="margin-bottom:10px;">
+        <button type="button" class="diff-tab ${homePeriod === 'daily' ? 'active' : ''}" data-home-period="daily">Kunlik</button>
+        <button type="button" class="diff-tab ${homePeriod === 'weekly' ? 'active' : ''}" data-home-period="weekly">Haftalik</button>
+        <button type="button" class="diff-tab ${homePeriod === 'all' ? 'active' : ''}" data-home-period="all">Doimiy</button>
+      </div>
+      <div class="league-list" id="home-league-list">
+        <div style="padding:16px;text-align:center;opacity:0.6;">Yuklanmoqda...</div>
+      </div>
+
+      <div class="section-head">
         <h3 class="section-title">Yangi va mashhur mashqlar</h3>
         <button type="button" class="section-link" id="btn-see-all">Barchasi (10) →</button>
       </div>
@@ -330,23 +344,67 @@ function renderHome() {
     sfx.tap();
     navigateTab('games');
   };
+  const seeRank = viewRoot.querySelector('#btn-see-ranking');
+  if (seeRank) {
+    seeRank.onclick = () => {
+      sfx.tap();
+      statsSubTab = 'league';
+      leaguePeriod = homePeriod;
+      navigateTab('stats');
+    };
+  }
+  viewRoot.querySelectorAll('[data-home-period]').forEach((btn) => {
+    btn.onclick = () => {
+      sfx.tap();
+      haptic('select');
+      homePeriod = btn.dataset.homePeriod;
+      renderHome();
+    };
+  });
   bindGameCards();
   loadHomeRank(st);
 }
 
 async function loadHomeRank(st) {
   const pill = viewRoot.querySelector('#home-rank-pill');
-  if (!pill) return;
+  const listEl = viewRoot.querySelector('#home-league-list');
   try {
     const myName = getDisplayName();
     const tgUser = getTelegramUser();
     await upsertScore(myName, st.xp, tgUser?.id || null, tgUser?.username || null, getPeriodXp());
-    const data = await fetchLeaderboard(100);
+    const data = await fetchLeaderboard(10, homePeriod);
+    const scoreOf = (p) => {
+      if (homePeriod === 'daily') return p.daily_xp || 0;
+      if (homePeriod === 'weekly') return p.weekly_xp || 0;
+      return p.xp || 0;
+    };
     const myIndex = data.findIndex((p) => p.name === myName);
     const myRank = myIndex >= 0 ? myIndex + 1 : null;
     const { current: rank } = getRank(st.xp);
-    if (myRank) {
+    if (pill && myRank) {
       pill.textContent = `#${myRank} · ${rank.league} ligasi`;
+    }
+    if (listEl) {
+      if (!data || data.length === 0) {
+        listEl.innerHTML = '<div style="padding:16px;text-align:center;opacity:0.6;">Hali hech kim yo‘q</div>';
+      } else {
+        listEl.innerHTML = data.slice(0, 5).map((p, i) => {
+          const isMe = p.name === myName;
+          const r = i + 1;
+          const score = scoreOf(p);
+          const league = score >= 1600 ? 'Oltin' : score >= 800 ? 'Kumush' : 'Bronza';
+          return `
+            <div class="league-row ${isMe ? 'is-me' : ''} ${r <= 3 ? `top-${r}` : ''}">
+              <div class="league-rank">${r}</div>
+              <div class="league-info">
+                <div class="league-name">${escapeHtml(p.name)} ${isMe ? '(Siz)' : ''}</div>
+                <div class="league-tag">${league}</div>
+              </div>
+              <div class="league-xp">${score} XP</div>
+            </div>
+          `;
+        }).join('');
+      }
     }
   } catch {}
 }
