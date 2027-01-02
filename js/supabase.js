@@ -35,7 +35,8 @@ export async function fetchLeaderboard(limit = 20, period = 'all') {
         { headers }
       );
       if (!fallback.ok) return [];
-      return await fallback.json();
+      const rows = await fallback.json();
+      return Array.isArray(rows) ? rows.filter(r => r.name && !String(r.name).startsWith('_')) : [];
     }
     return await res.json();
   } catch {
@@ -60,7 +61,7 @@ export async function upsertScore(name, xp, telegramId = null, username = null, 
 
     if (!existing) {
       const byName = await fetch(
-        `${SUPABASE_URL}/rest/v1/leaderboard?name=eq.${encodeURIComponent(name)}&select=id,xp,name,daily_xp,weekly_xp,daily_date,week_start`,
+        `${SUPABASE_URL}/rest/v1/leaderboard?name=eq.${encodeURIComponent(name)}&select=id,xp,name,daily_xp,weekly_xp,daily_date,week_start&order=xp.desc`,
         { headers }
       );
       const rows = await byName.json();
