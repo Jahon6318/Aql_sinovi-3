@@ -91,6 +91,11 @@ export async function upsertScore(name, xp, telegramId = null, username = null, 
         delete payload.xp;
       }
 
+      // Kunlik/haftalik doimiydan oshmasin
+      const finalXp = payload.xp != null ? payload.xp : oldXp;
+      if (payload.daily_xp != null) payload.daily_xp = Math.min(payload.daily_xp, finalXp);
+      if (payload.weekly_xp != null) payload.weekly_xp = Math.min(payload.weekly_xp, finalXp);
+
       // Reset daily/weekly if the date changed on server
       if (periods && existing.daily_date && existing.daily_date !== periods.today) {
         payload.daily_xp = periods.daily || 0;
