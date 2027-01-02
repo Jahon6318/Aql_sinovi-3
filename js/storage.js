@@ -330,7 +330,8 @@ export function recordSingleGame(gameId, result, difficulty = 'medium', gameTitl
   const oldPow = state.categoryPower[catId] || 0;
   state.categoryPower[catId] = oldPow === 0 ? pct : Math.round(oldPow * 0.62 + pct * 0.38);
 
-  const xpEarned = Math.max(25, Math.round(result.score / 10) + (isNewRecord ? 35 : 0));
+  // XP faqat yangi rekord bo'lganda
+  const xpEarned = isNewRecord ? Math.max(25, Math.round(result.score / 10)) : 0;
   state.xp += xpEarned;
   state.gamesPlayed += 1;
   if ((result.maxCombo || 0) > state.maxComboEver) state.maxComboEver = result.maxCombo;

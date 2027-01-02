@@ -675,7 +675,7 @@ function renderSingleResult(g, result, saved) {
         ${saved.isNewRecord && result.score > 0 ? `<div class="result-record-badge">★ Yangi rekord!</div>` : ''}
         <div style="font-size:13px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">${g.title}</div>
         <div class="result-score-big">${result.score}</div>
-        <div style="font-size:13px;font-weight:700;color:var(--primary);">+${saved.xpEarned} XP · Samaradorlik ${saved.pct}%</div>
+        <div style="font-size:13px;font-weight:700;color:var(--primary);">${saved.xpEarned > 0 ? `+${saved.xpEarned} XP · ` : ''}Samaradorlik ${saved.pct}%${saved.xpEarned === 0 ? ' · Rekord yangilanmadi' : ''}</div>
 
         <div class="result-grid">
           <div class="res-stat">
