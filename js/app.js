@@ -862,7 +862,7 @@ function runPlaylist({ mode, title, gameIds, perGameSec }) {
             activeRunner = null;
             const scaled = Math.round(res.score * (g.duration / perGameSec));
             const normalized = normalizeScoreToPercent(gId, scaled, diff);
-            recordSingleGame(gId, { ...res, score: scaled }, diff, g.title);
+            recordSingleGame(gId, { ...res, score: scaled }, diff, g.title, mode === 'daily');
             results.push({ gameId: gId, meta: g, rawScore: res.score, pct: normalized, accuracy: res.accuracy });
             idx++;
             runNext();
@@ -940,7 +940,7 @@ function runPlaylist({ mode, title, gameIds, perGameSec }) {
             <div class="result-record-badge">🔥 Seriya: ${getState().streak} kun</div>
             <div style="font-size:12px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;">Kunlik Natija</div>
             <div class="result-score-big">${saved.avgPct}%</div>
-            <div style="font-size:13px;font-weight:700;color:var(--primary);">+${saved.xpEarned} XP ${saved.firstToday ? '(kunlik bonus!)' : ''}</div>
+            <div style="font-size:13px;font-weight:700;color:var(--primary);">${saved.xpEarned > 0 ? `+${saved.xpEarned} XP (kunlik bonus!)` : 'Bugun allaqachon olindi'}</div>
             <div class="result-breakdown">
               ${results.map((r) => `
                 <div class="bd-row">

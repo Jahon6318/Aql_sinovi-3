@@ -236,17 +236,20 @@ export function getWeakestCategory() {
 }
 
 export function getDailyGamesSeeded(dateStr = todayKey()) {
-  let hash = 0;
+  // Qulfli o'yinlarsiz, sana bo'yicha har kuni boshqa 3 ta
+  const locked = new Set(['flycatcher', 'mimic', 'rabbitpath']);
+  const pool = GAME_IDS.filter((id) => !locked.has(id));
+  let seed = 0;
   for (let i = 0; i < dateStr.length; i++) {
-    hash = (hash * 31 + dateStr.charCodeAt(i)) >>> 0;
+    seed = (seed * 33 + dateStr.charCodeAt(i)) >>> 0;
   }
-  const pool = [...GAME_IDS];
-  const picked = [];
-  for (let i = 0; i < 3; i++) {
-    const idx = (hash + i * 7) % pool.length;
-    picked.push(pool.splice(idx, 1)[0]);
+  const arr = [...pool];
+  for (let i = arr.length - 1; i > 0; i--) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const j = seed % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
   }
-  return picked;
+  return arr.slice(0, 3);
 }
 
 export function canClaimDailyReward() {
@@ -324,7 +327,7 @@ export function normalizeScoreToPercent(gameId, score, difficulty = 'medium') {
   return Math.max(5, Math.min(100, Math.round((score / target) * 100)));
 }
 
-export function recordSingleGame(gameId, result, difficulty = 'medium', gameTitle = '') {
+export function recordSingleGame(gameId, result, difficulty = 'medium', gameTitle = '', skipXp = false) {
   const prevBest = state.bestScores[gameId] || 0;
   const isNewRecord = result.score > prevBest;
   if (isNewRecord) state.bestScores[gameId] = result.score;
@@ -336,7 +339,7 @@ export function recordSingleGame(gameId, result, difficulty = 'medium', gameTitl
 
   // XP faqat yangi rekordda, va faqat oshgan qismdan
   const gained = Math.max(0, result.score - prevBest);
-  const xpEarned = isNewRecord ? Math.max(1, Math.round(gained / 10)) : 0;
+  const xpEarned = (!skipXp && isNewRecord) ? Math.max(1, Math.round(gained / 10)) : 0;
   state.xp += xpEarned;
   state.gamesPlayed += 1;
   if ((result.maxCombo || 0) > state.maxComboEver) state.maxComboEver = result.maxCombo;
@@ -365,8 +368,8 @@ export function recordDailyWorkout(breakdown, totalScore) {
   state.dailyCompletedDate = t;
   state.dailyScore = avgPct;
 
-  const bonusXp = firstToday ? 120 : 40;
-  const xpEarned = bonusXp + Math.round(totalScore / 15);
+  // Kuniga faqat 1 marta XP
+  const xpEarned = firstToday ? (120 + Math.round(totalScore / 15)) : 0;
   state.xp += xpEarned;
 
   touchStreakAndLog(xpEarned);
