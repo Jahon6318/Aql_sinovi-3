@@ -41,6 +41,15 @@ import {
   isGameUnlocked,
 } from './storage.js';
 import { fetchLeaderboard, upsertScore } from './supabase.js';
+import {
+  parseChallengeFromUrl,
+  savePending,
+  getPending,
+  clearPending,
+  buildChallengeLink,
+  challengeInviteText,
+  challengeResultText,
+} from './challenge.js';
 import { GAMES_META, FOLDERS, getGameMeta, mountMiniGame, mountStressTest } from './games.js';
 import { EQ_QUESTIONS, evaluateEqResult } from './eq.js';
 import { downloadShareCard } from './sharecard.js';
@@ -61,6 +70,7 @@ const btnSound = document.getElementById('btn-sound');
 const btnTheme = document.getElementById('btn-theme');
 
 let currentTab = 'home';
+let pendingChallenge = null;
 let selectedCategory = 'all';
 let currentFolder = null;
 let statsSubTab = 'overview'; // 'overview' | 'league' | 'badges'
@@ -264,6 +274,10 @@ function renderHome() {
         </div>
       </div>
 
+      <button type="button" class="btn btn-primary btn-block" id="btn-start-duel" style="margin:4px 0 16px;">
+        ${ICONS.share}<span>Do‘st bilan bellashuv</span>
+      </button>
+
       <div class="section-head">
         <h3 class="section-title">Maxsus testlar</h3>
       </div>
@@ -344,6 +358,10 @@ function renderHome() {
     sfx.tap();
     navigateTab('games');
   };
+  const duelBtn = viewRoot.querySelector('#btn-start-duel');
+  if (duelBtn) {
+    duelBtn.onclick = () => openDuelPicker();
+  }
   const seeRank = viewRoot.querySelector('#btn-see-ranking');
   if (seeRank) {
     seeRank.onclick = () => {
@@ -599,9 +617,19 @@ function openGameBriefing(gameId) {
           `).join('')}
         </div>
 
+        ${pendingChallenge && pendingChallenge.gameId === gameId ? `
+          <div class="result-card" style="margin:12px 0;padding:12px 14px;text-align:left;">
+            <div style="font-size:12px;font-weight:800;color:var(--primary);text-transform:uppercase;">Bellashuv</div>
+            <div style="font-size:15px;font-weight:800;margin-top:4px;">${escapeHtml(pendingChallenge.name)} sizni chaqirdi</div>
+            <div style="font-size:13px;color:var(--text-muted);font-weight:600;">Uning balli: <strong style="color:var(--text);">${pendingChallenge.score}</strong></div>
+          </div>
+        ` : ''}
         <button type="button" class="btn btn-primary btn-block" id="btn-play-now">
           ${ICONS.play}
-          <span>Boshlash</span>
+          <span>${pendingChallenge && pendingChallenge.gameId === gameId ? 'Qabul qilish' : 'Boshlash'}</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-block" id="btn-challenge-best" style="margin-top:8px;">
+          ${ICONS.share}<span>Do‘stni chaqirish</span>
         </button>
       </div>
     </div>
@@ -621,6 +649,10 @@ function openGameBriefing(gameId) {
     haptic('medium');
     runSingleGame(gameId);
   };
+  const chBtn = viewRoot.querySelector('#btn-challenge-best');
+  if (chBtn) {
+    chBtn.onclick = () => startChallenge(gameId, st.bestScores[g.id] || 0);
+  }
 }
 
 function runSingleGame(gameId) {
@@ -676,6 +708,18 @@ function renderSingleResult(g, result, saved) {
         <div style="font-size:13px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em;">${g.title}</div>
         <div class="result-score-big">${result.score}</div>
         <div style="font-size:13px;font-weight:700;color:var(--primary);">${saved.xpEarned > 0 ? `+${saved.xpEarned} XP · ` : ''}Samaradorlik ${saved.pct}%${saved.xpEarned === 0 ? ' · Rekord yangilanmadi' : ''}</div>
+        ${(() => {
+          const ch = pendingChallenge && pendingChallenge.gameId === g.id ? pendingChallenge : null;
+          if (!ch) return '';
+          const won = result.score > ch.score;
+          const tie = result.score === ch.score;
+          const label = tie ? 'Durrang' : won ? 'Siz yutdingiz!' : 'Yutqazdingiz';
+          const color = tie ? 'var(--text-muted)' : won ? 'var(--success)' : '#EF4444';
+          return `<div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);">
+            <div style="font-size:16px;font-weight:800;color:${color};">${label}</div>
+            <div style="font-size:13px;font-weight:700;color:var(--text-muted);margin-top:2px;">Siz ${result.score} · ${escapeHtml(ch.name)} ${ch.score}</div>
+          </div>`;
+        })()}
 
         <div class="result-grid">
           <div class="res-stat">
@@ -703,6 +747,9 @@ function renderSingleResult(g, result, saved) {
 
       <div class="btn-stack">
         <button type="button" class="btn btn-primary btn-block" id="btn-retry">${ICONS.refresh}<span>Yana o‘ynash</span></button>
+        <button type="button" class="btn btn-primary btn-block" id="btn-challenge" style="background:linear-gradient(135deg,#7C3AED,#4F46E5);">
+          ${ICONS.share}<span>Do‘stni chaqirish</span>
+        </button>
         <div class="btn-row">
           <button type="button" class="btn btn-secondary" id="btn-share">${ICONS.share}<span>Ulashish</span></button>
           <button type="button" class="btn btn-secondary" id="btn-card">${ICONS.download}<span>Rasm karta</span></button>
@@ -714,9 +761,19 @@ function renderSingleResult(g, result, saved) {
 
   viewRoot.querySelector('#btn-retry').onclick = () => { sfx.go(); runSingleGame(g.id); };
   viewRoot.querySelector('#btn-home').onclick = () => navigateTab('home');
-  viewRoot.querySelector('#btn-share').onclick = () => handleShare(
-    `Miya Sinovi — ${g.title}\nNatijam: ${result.score} ball (${result.accuracy}% aniqlik, ${result.maxCombo}× kombo)!\nMeni yenga olasizmi?`
-  );
+  const chNow = pendingChallenge && pendingChallenge.gameId === g.id ? pendingChallenge : null;
+  viewRoot.querySelector('#btn-challenge').onclick = () => startChallenge(g.id, result.score);
+  viewRoot.querySelector('#btn-share').onclick = () => {
+    if (chNow) {
+      handleShare(challengeResultText(g.title, getDisplayName(), result.score, chNow.name, chNow.score));
+    } else {
+      handleShare(`Miya Sinovi — ${g.title}\nNatijam: ${result.score} ball (${result.accuracy}% aniqlik, ${result.maxCombo}× kombo)!\nMeni yenga olasizmi?`);
+    }
+  };
+  if (chNow) {
+    clearPending();
+    pendingChallenge = null;
+  }
   viewRoot.querySelector('#btn-card').onclick = () => handleCardDownload({
     title: g.title,
     bigValue: `${result.score}`,
@@ -1476,6 +1533,72 @@ function confirmExitGame(onExit) {
   });
 }
 
+
+
+function openDuelPicker() {
+  const st = getState();
+  const options = GAMES_META.filter((g) => !g.locked || isGameUnlocked(g.id));
+  viewRoot.innerHTML = `
+    <div class="fade-in">
+      <div class="section-head" style="margin-top:0;">
+        <h3 class="section-title">Bellashuv uchun o‘yin</h3>
+      </div>
+      <div class="games-grid">
+        ${options.map((g) => `
+          <button type="button" class="game-card" data-duel="${g.id}">
+            <div class="game-card-top">
+              <div class="game-icon" style="background:linear-gradient(135deg, ${g.color}, ${g.colorDark});">${g.icon}</div>
+            </div>
+            <div class="game-title">${g.title}</div>
+            <div class="game-best"><span>Rekord</span><strong>${st.bestScores[g.id] || 0}</strong></div>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  setHeaderMode({ showBack: true, title: 'Bellashuv', hideNav: false, onBack: () => navigateTab('home') });
+  viewRoot.querySelectorAll('[data-duel]').forEach((btn) => {
+    btn.onclick = () => {
+      const id = btn.dataset.duel;
+      const best = st.bestScores[id] || 0;
+      if (best <= 0) {
+        showToast('Avval o‘ynab rekord qo‘ying');
+        openGameBriefing(id);
+        return;
+      }
+      startChallenge(id, best);
+    };
+  });
+}
+
+async function startChallenge(gameId, score) {
+  const g = getGameMeta(gameId);
+  if (!g) return;
+  const myName = getDisplayName();
+  const tgUser = getTelegramUser();
+  const useScore = score > 0 ? score : (getState().bestScores[gameId] || 0);
+  if (useScore <= 0) {
+    showToast('Avval o‘ynab ball to‘plang, keyin chaqiring');
+    return;
+  }
+  const link = buildChallengeLink(gameId, useScore, myName, tgUser?.id || null);
+  const text = challengeInviteText(g.title, myName, useScore);
+  sfx.tap();
+  if (window.Telegram?.WebApp?.openTelegramLink) {
+    const share = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
+    window.Telegram.WebApp.openTelegramLink(share);
+  } else if (navigator.share) {
+    try { await navigator.share({ title: 'Bellashuv', text, url: link }); } catch {}
+  } else {
+    try {
+      await navigator.clipboard.writeText(`${text}\n${link}`);
+      showToast('Havola nusxalandi');
+    } catch {
+      showToast('Ulashish imkoni bo‘lmadi');
+    }
+  }
+}
+
 async function handleShare(text) {
   sfx.tap();
   const res = await shareResult(text);
@@ -1546,7 +1669,22 @@ function init() {
     };
   });
 
+  const incoming = parseChallengeFromUrl();
+  if (incoming) {
+    pendingChallenge = incoming;
+    savePending(incoming);
+    try {
+      const clean = location.pathname + location.hash;
+      history.replaceState(null, '', clean);
+    } catch {}
+  } else {
+    pendingChallenge = getPending();
+  }
+
   navigateTab('home');
+  if (pendingChallenge && getGameMeta(pendingChallenge.gameId)) {
+    setTimeout(() => openGameBriefing(pendingChallenge.gameId), 350);
+  }
 }
 
 init();
