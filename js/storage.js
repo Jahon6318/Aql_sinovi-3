@@ -119,6 +119,9 @@ function defaultState() {
     bestBrainPct: null,
     bestStress: 0,
     bestEq: null,
+    brainTestDate: null,
+    stressTestDate: null,
+    eqTestDate: null,
     eqProfile: null,
     maxComboEver: 0,
     bestScores: defaultBestScores(),
@@ -379,15 +382,12 @@ export function recordBrainTest(breakdown) {
   const hadPlayed = state.brainAge != null;
   state.brainAge = brainAge;
 
-  // XP faqat foiz yangi rekord bo'lganda
-  const prev = state.bestBrainPct;
+  if (avgPct > (state.bestBrainPct || 0)) state.bestBrainPct = avgPct;
+  // Kuniga faqat 1 marta XP
+  const today = todayKey();
   let xpEarned = 0;
-  if (prev == null) {
-    state.bestBrainPct = avgPct;
-    // yangilanishdan oldin o'ynagan bo'lsa, bu safar bazani qo'yamiz
-    xpEarned = hadPlayed ? 0 : 180;
-  } else if (avgPct > prev) {
-    state.bestBrainPct = avgPct;
+  if (state.brainTestDate !== today) {
+    state.brainTestDate = today;
     xpEarned = 180;
   }
   state.xp += xpEarned;
@@ -402,7 +402,12 @@ export function recordBrainTest(breakdown) {
 export function recordStressTest(score, accuracy, composurePct) {
   const isNewRecord = composurePct > state.bestStress;
   if (isNewRecord) state.bestStress = composurePct;
-  const xpEarned = 80 + Math.round(score / 12);
+  const today = todayKey();
+  let xpEarned = 0;
+  if (state.stressTestDate !== today) {
+    state.stressTestDate = today;
+    xpEarned = 80 + Math.round(score / 12);
+  }
   state.xp += xpEarned;
   state.gamesPlayed += 1;
   touchStreakAndLog(xpEarned);
@@ -418,7 +423,12 @@ export function recordEqTest(scorePct, profileTitle) {
     state.bestEq = scorePct;
     state.eqProfile = profileTitle;
   }
-  const xpEarned = 110;
+  const today = todayKey();
+  let xpEarned = 0;
+  if (state.eqTestDate !== today) {
+    state.eqTestDate = today;
+    xpEarned = 110;
+  }
   state.xp += xpEarned;
   touchStreakAndLog(xpEarned);
   const newlyUnlocked = [];

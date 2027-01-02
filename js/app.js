@@ -838,7 +838,7 @@ function runPlaylist({ mode, title, gameIds, perGameSec }) {
               <span class="brain-age-num">${saved.brainAge}</span>
               <span class="brain-age-unit">yosh</span>
             </div>
-            <div style="font-size:13px;font-weight:700;color:var(--primary);margin-top:4px;">O‘rtacha: ${saved.avgPct}%${saved.xpEarned > 0 ? ` · +${saved.xpEarned} XP` : ' · Foiz oshmadi'}</div>
+            <div style="font-size:13px;font-weight:700;color:var(--primary);margin-top:4px;">O‘rtacha: ${saved.avgPct}%${saved.xpEarned > 0 ? ` · +${saved.xpEarned} XP` : ' · Bugun allaqachon olindi'}</div>
             <div class="result-breakdown">
               ${results.map((r) => `
                 <div class="bd-row">
@@ -982,7 +982,7 @@ function runStressTest() {
             ${saved.isNewRecord ? `<div class="result-record-badge">★ Yangi bosiqlik rekordi!</div>` : ''}
             <div style="font-size:12px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;">Bosiqlik darajasi</div>
             <div class="result-score-big">${res.composurePct}%</div>
-            <div style="font-size:13px;font-weight:700;color:var(--primary);">+${saved.xpEarned} XP</div>
+            <div style="font-size:13px;font-weight:700;color:var(--primary);">${saved.xpEarned > 0 ? `+${saved.xpEarned} XP` : 'Bugun allaqachon olindi'}</div>
             <div class="result-grid">
               <div class="res-stat"><div class="res-stat-val">${res.score}</div><div class="res-stat-lbl">Ball</div></div>
               <div class="res-stat"><div class="res-stat-val" style="color:var(--success);">${res.correctCount}</div><div class="res-stat-lbl">To‘g‘ri</div></div>
@@ -1065,7 +1065,7 @@ function runEqTest() {
             <div class="result-record-badge">💜 ${evaluated.profile}</div>
             <div style="font-size:12px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;">Hissiy Intellekt (EQ)</div>
             <div class="result-score-big">${evaluated.overall}%</div>
-            <div style="font-size:13px;font-weight:700;color:var(--primary);">+${saved.xpEarned} XP</div>
+            <div style="font-size:13px;font-weight:700;color:var(--primary);">${saved.xpEarned > 0 ? `+${saved.xpEarned} XP` : 'Bugun allaqachon olindi'}</div>
             <div class="result-breakdown">
               ${evaluated.breakdown.map((b) => `
                 <div class="bd-row">
