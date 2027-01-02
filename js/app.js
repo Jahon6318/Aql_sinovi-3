@@ -838,7 +838,7 @@ function runPlaylist({ mode, title, gameIds, perGameSec }) {
               <span class="brain-age-num">${saved.brainAge}</span>
               <span class="brain-age-unit">yosh</span>
             </div>
-            <div style="font-size:13px;font-weight:700;color:var(--primary);margin-top:4px;">O‘rtacha: ${saved.avgPct}% · +${saved.xpEarned} XP</div>
+            <div style="font-size:13px;font-weight:700;color:var(--primary);margin-top:4px;">O‘rtacha: ${saved.avgPct}%${saved.xpEarned > 0 ? ` · +${saved.xpEarned} XP` : ' · Foiz oshmadi'}</div>
             <div class="result-breakdown">
               ${results.map((r) => `
                 <div class="bd-row">

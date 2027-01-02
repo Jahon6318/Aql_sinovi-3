@@ -116,6 +116,7 @@ function defaultState() {
     lastClaimedRewardDate: null,
     rewardDayIndex: 0,
     brainAge: null,
+    bestBrainPct: null,
     bestStress: 0,
     bestEq: null,
     eqProfile: null,
@@ -375,9 +376,20 @@ export function recordDailyWorkout(breakdown, totalScore) {
 export function recordBrainTest(breakdown) {
   const avgPct = Math.round(breakdown.reduce((a, b) => a + b.pct, 0) / Math.max(1, breakdown.length));
   const brainAge = Math.max(20, Math.min(62, Math.round(62 - avgPct * 0.42)));
+  const hadPlayed = state.brainAge != null;
   state.brainAge = brainAge;
 
-  const xpEarned = 180;
+  // XP faqat foiz yangi rekord bo'lganda
+  const prev = state.bestBrainPct;
+  let xpEarned = 0;
+  if (prev == null) {
+    state.bestBrainPct = avgPct;
+    // yangilanishdan oldin o'ynagan bo'lsa, bu safar bazani qo'yamiz
+    xpEarned = hadPlayed ? 0 : 180;
+  } else if (avgPct > prev) {
+    state.bestBrainPct = avgPct;
+    xpEarned = 180;
+  }
   state.xp += xpEarned;
   touchStreakAndLog(xpEarned);
   const newlyUnlocked = [];
