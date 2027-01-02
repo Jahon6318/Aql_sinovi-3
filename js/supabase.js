@@ -72,14 +72,6 @@ export async function upsertScore(name, xp, telegramId = null, username = null, 
     if (telegramId) payload.telegram_id = telegramId;
     if (username) payload.username = username;
 
-    // Period scores (only if caller provided them)
-    if (periods) {
-      payload.daily_xp = periods.daily || 0;
-      payload.daily_date = periods.today;
-      payload.weekly_xp = periods.weekly || 0;
-      payload.week_start = periods.weekStart;
-    }
-
     if (existing) {
       const oldXp = existing.xp || 0;
       const delta = xp - oldXp;
@@ -91,17 +83,17 @@ export async function upsertScore(name, xp, telegramId = null, username = null, 
         delete payload.xp;
       }
 
-      // Kunlik/haftalik doimiydan oshmasin
       const finalXp = payload.xp != null ? payload.xp : oldXp;
-      if (payload.daily_xp != null) payload.daily_xp = Math.min(payload.daily_xp, finalXp);
-      if (payload.weekly_xp != null) payload.weekly_xp = Math.min(payload.weekly_xp, finalXp);
+      const accepted = Math.max(0, finalXp - oldXp);
 
-      // Reset daily/weekly if the date changed on server
-      if (periods && existing.daily_date && existing.daily_date !== periods.today) {
-        payload.daily_xp = periods.daily || 0;
-      }
-      if (periods && existing.week_start && existing.week_start !== periods.weekStart) {
-        payload.weekly_xp = periods.weekly || 0;
+      // Kunlik/haftalik — qabul qilingan XP ga qarab oshadi
+      if (periods) {
+        const sameDay = existing.daily_date === periods.today;
+        const sameWeek = existing.week_start === periods.weekStart;
+        payload.daily_xp = Math.min(finalXp, (sameDay ? (existing.daily_xp || 0) : 0) + accepted);
+        payload.weekly_xp = Math.min(finalXp, (sameWeek ? (existing.weekly_xp || 0) : 0) + accepted);
+        payload.daily_date = periods.today;
+        payload.week_start = periods.weekStart;
       }
 
       const res = await fetch(
